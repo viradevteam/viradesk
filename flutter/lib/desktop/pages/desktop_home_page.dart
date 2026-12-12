@@ -32,7 +32,9 @@ class DesktopHomePage extends StatefulWidget {
   State<DesktopHomePage> createState() => _DesktopHomePageState();
 }
 
-const borderColor = Color(0xFF2F65BA);
+const borderColor = Color(0xFF0D6B64);
+const viraTeal = Color(0xFF0D6B64);
+const viraTealDeep = Color(0xFF0B2F30);
 
 class _DesktopHomePageState extends State<DesktopHomePage>
     with AutomaticKeepAliveClientMixin, WidgetsBindingObserver {
@@ -59,15 +61,100 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   Widget build(BuildContext context) {
     super.build(context);
     final isIncomingOnly = bind.isIncomingOnly();
+    // ViraConnect remote layout: ads (left) | peers (center) | ID/auth (right)
     return _buildBlock(
         child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        buildLeftPane(context),
+        if (!isIncomingOnly) buildAdsPane(context),
         if (!isIncomingOnly) const VerticalDivider(width: 1),
         if (!isIncomingOnly) Expanded(child: buildRightPane(context)),
+        if (!isIncomingOnly) const VerticalDivider(width: 1),
+        buildLeftPane(context),
       ],
     ));
+  }
+
+  Widget buildAdsPane(BuildContext context) {
+    final slots = <Map<String, String>>[
+      {
+        'title': 'کافی‌مالی',
+        'sub': 'فروشگاه به سپیدار',
+        'url': 'https://coffeemali.com/',
+      },
+      {
+        'title': 'ویراتیم',
+        'sub': 'زیرساخت دیجیتال',
+        'url': 'https://virateam.com/',
+      },
+      {
+        'title': 'ویراکانکت CRM',
+        'sub': 'مدیریت مشتری',
+        'url': 'https://virateamcrm.com/',
+      },
+    ];
+    return Container(
+      width: 200.0,
+      color: Theme.of(context).colorScheme.background,
+      padding: const EdgeInsets.fromLTRB(10, 12, 10, 12),
+      child: Column(
+        children: [
+          for (final s in slots) ...[
+            Expanded(
+              child: InkWell(
+                onTap: () async {
+                  final u = Uri.tryParse(s['url']!);
+                  if (u != null) {
+                    await launchUrl(u, mode: LaunchMode.externalApplication);
+                  }
+                },
+                borderRadius: BorderRadius.circular(14),
+                child: Container(
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: viraTeal.withOpacity(0.28)),
+                    gradient: LinearGradient(
+                      begin: Alignment.topRight,
+                      end: Alignment.bottomLeft,
+                      colors: [
+                        viraTealDeep,
+                        viraTeal.withOpacity(0.92),
+                      ],
+                    ),
+                  ),
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        s['title']!,
+                        style: const TextStyle(
+                          color: Color(0xFFE8F6F4),
+                          fontWeight: FontWeight.w800,
+                          fontSize: 14,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        s['sub']!,
+                        style: TextStyle(
+                          color: const Color(0xFFE8F6F4).withOpacity(0.78),
+                          fontSize: 11,
+                          height: 1.3,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            if (s != slots.last) const SizedBox(height: 10),
+          ],
+        ],
+      ),
+    );
   }
 
   Widget _buildBlock({required Widget child}) {
@@ -225,23 +312,43 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                     ),
                   ),
                   Flexible(
-                    child: GestureDetector(
-                      onDoubleTap: () {
-                        Clipboard.setData(
-                            ClipboardData(text: model.serverId.text));
-                        showToast(translate("Copied"));
-                      },
-                      child: TextFormField(
-                        controller: model.serverId,
-                        readOnly: true,
-                        decoration: InputDecoration(
-                          border: InputBorder.none,
-                          contentPadding: EdgeInsets.only(top: 10, bottom: 10),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: GestureDetector(
+                            onDoubleTap: () {
+                              Clipboard.setData(
+                                  ClipboardData(text: model.serverId.text));
+                              showToast(translate("Copied"));
+                            },
+                            child: TextFormField(
+                              controller: model.serverId,
+                              readOnly: true,
+                              decoration: const InputDecoration(
+                                border: InputBorder.none,
+                                contentPadding:
+                                    EdgeInsets.only(top: 10, bottom: 10),
+                              ),
+                              style: const TextStyle(
+                                fontSize: 22,
+                              ),
+                            ).workaroundFreezeLinuxMint(),
+                          ),
                         ),
-                        style: TextStyle(
-                          fontSize: 22,
+                        IconButton(
+                          tooltip: translate("Copy"),
+                          padding: EdgeInsets.zero,
+                          constraints:
+                              const BoxConstraints(minWidth: 28, minHeight: 28),
+                          icon: Icon(Icons.copy_rounded,
+                              size: 18, color: viraTeal),
+                          onPressed: () {
+                            Clipboard.setData(
+                                ClipboardData(text: model.serverId.text));
+                            showToast(translate("Copied"));
+                          },
                         ),
-                      ).workaroundFreezeLinuxMint(),
+                      ],
                     ),
                   )
                 ],
