@@ -63,9 +63,17 @@ jobs:
         shell: pwsh
         run: |
           if (-not $env:FLUTTER_ROOT) { throw "FLUTTER_ROOT missing after flutter-action" }
-          $env:Path = "$env:FLUTTER_ROOT\bin;$env:Path"
-          flutter doctor -v
-          flutter precache --windows
+          $flutterBin = Join-Path $env:FLUTTER_ROOT 'bin'
+          $flutter = Join-Path $flutterBin 'flutter.bat'
+          if (-not (Test-Path $flutter)) {
+            Write-Host "FLUTTER_ROOT=$env:FLUTTER_ROOT"
+            Get-ChildItem $env:FLUTTER_ROOT -ErrorAction SilentlyContinue | Select-Object -First 20 Name
+            throw "flutter.bat missing at $flutter"
+          }
+          Add-Content -Path $env:GITHUB_PATH -Value $flutterBin
+          $env:Path = "$flutterBin;$env:Path"
+          & $flutter doctor -v
+          & $flutter precache --windows
           Invoke-WebRequest -Uri https://github.com/rustdesk/engine/releases/download/main/windows-x64-release.zip -OutFile windows-x64-release.zip
           Expand-Archive -Path windows-x64-release.zip -DestinationPath windows-x64-release
           $dest = Join-Path $env:FLUTTER_ROOT 'bin\cache\artifacts\engine\windows-x64-release'
@@ -116,7 +124,11 @@ jobs:
       - name: Build ViraDesk
         shell: pwsh
         run: |
-          if ($env:FLUTTER_ROOT) { $env:Path = "$env:FLUTTER_ROOT\bin;$env:Path" }
+          if ($env:FLUTTER_ROOT) {
+            $flutterBin = Join-Path $env:FLUTTER_ROOT 'bin'
+            Add-Content -Path $env:GITHUB_PATH -Value $flutterBin
+            $env:Path = "$flutterBin;$env:Path"
+          }
           python3 .\build.py --portable --flutter --skip-portable-pack --hwcodec --vram
           if (-not (Test-Path .\flutter\build\windows\x64\runner\Release\ViraDesk.exe)) {
             throw "ViraDesk.exe was not produced"
