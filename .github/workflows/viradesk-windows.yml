@@ -60,18 +60,24 @@ jobs:
           architecture: x64
 
       - name: Replace engine with custom flutter engine
+        shell: pwsh
         run: |
+          if (-not $env:FLUTTER_ROOT) { throw "FLUTTER_ROOT missing after flutter-action" }
+          $env:Path = "$env:FLUTTER_ROOT\bin;$env:Path"
           flutter doctor -v
           flutter precache --windows
           Invoke-WebRequest -Uri https://github.com/rustdesk/engine/releases/download/main/windows-x64-release.zip -OutFile windows-x64-release.zip
           Expand-Archive -Path windows-x64-release.zip -DestinationPath windows-x64-release
-          mv -Force windows-x64-release/* C:/hostedtoolcache/windows/flutter/stable-${{ env.FLUTTER_VERSION }}-x64/bin/cache/artifacts/engine/windows-x64-release/
+          $dest = Join-Path $env:FLUTTER_ROOT 'bin\cache\artifacts\engine\windows-x64-release'
+          New-Item -ItemType Directory -Force -Path $dest | Out-Null
+          Copy-Item -Force -Path (Join-Path (Resolve-Path 'windows-x64-release') '*') -Destination $dest
 
       - name: Patch flutter
         shell: bash
         run: |
-          cp .github/patches/flutter_3.24.4_dropdown_menu_enableFilter.diff $(dirname $(dirname $(which flutter)))
-          cd $(dirname $(dirname $(which flutter)))
+          export PATH="${FLUTTER_ROOT}/bin:$PATH"
+          cp .github/patches/flutter_3.24.4_dropdown_menu_enableFilter.diff "$FLUTTER_ROOT"
+          cd "$FLUTTER_ROOT"
           git apply flutter_3.24.4_dropdown_menu_enableFilter.diff
 
       - name: Install Rust toolchain
@@ -108,7 +114,9 @@ jobs:
           fi
 
       - name: Build ViraDesk
+        shell: pwsh
         run: |
+          if ($env:FLUTTER_ROOT) { $env:Path = "$env:FLUTTER_ROOT\bin;$env:Path" }
           python3 .\build.py --portable --flutter --skip-portable-pack --hwcodec --vram
           if (-not (Test-Path .\flutter\build\windows\x64\runner\Release\ViraDesk.exe)) {
             throw "ViraDesk.exe was not produced"
