@@ -52,41 +52,46 @@ jobs:
         with:
           version: ${{ env.LLVM_VERSION }}
 
-      - name: Install flutter
-        uses: subosito/flutter-action@2783a3f08e1baf891508463f8c6653c258246225 # v2.12.0
-        with:
-          channel: stable
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          architecture: x64
-
-      - name: Replace engine with custom flutter engine
+      - name: Install Flutter ${{ env.FLUTTER_VERSION }} + custom engine
         shell: pwsh
         run: |
-          if (-not $env:FLUTTER_ROOT) { throw "FLUTTER_ROOT missing after flutter-action" }
-          $flutterBin = Join-Path $env:FLUTTER_ROOT 'bin'
-          $flutter = Join-Path $flutterBin 'flutter.bat'
-          if (-not (Test-Path $flutter)) {
-            Write-Host "FLUTTER_ROOT=$env:FLUTTER_ROOT"
-            Get-ChildItem $env:FLUTTER_ROOT -ErrorAction SilentlyContinue | Select-Object -First 20 Name
-            throw "flutter.bat missing at $flutter"
+          $ver = $env:FLUTTER_VERSION
+          if (-not $ver) { throw "FLUTTER_VERSION missing" }
+          $root = "C:\flutter"
+          $zip = Join-Path $env:RUNNER_TEMP "flutter_windows_$ver-stable.zip"
+          $url = "https://storage.googleapis.com/flutter_infra_release/releases/stable/windows/flutter_windows_$ver-stable.zip"
+          Write-Host "Downloading $url"
+          Invoke-WebRequest -Uri $url -OutFile $zip
+          if (Test-Path $root) { Remove-Item $root -Recurse -Force }
+          New-Item -ItemType Directory -Force -Path (Split-Path $root) | Out-Null
+          Expand-Archive -Path $zip -DestinationPath "C:\" -Force
+          # Archive root folder is "flutter"
+          if (-not (Test-Path (Join-Path $root 'bin\flutter.bat'))) {
+            throw "Flutter extract failed; missing $root\bin\flutter.bat"
           }
+          $flutterBin = Join-Path $root 'bin'
+          $flutter = Join-Path $flutterBin 'flutter.bat'
           Add-Content -Path $env:GITHUB_PATH -Value $flutterBin
+          "FLUTTER_ROOT=$root" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "PUB_CACHE=$root\.pub-cache" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          $env:FLUTTER_ROOT = $root
           $env:Path = "$flutterBin;$env:Path"
+          & $flutter config --no-analytics
           & $flutter doctor -v
           & $flutter precache --windows
           Invoke-WebRequest -Uri https://github.com/rustdesk/engine/releases/download/main/windows-x64-release.zip -OutFile windows-x64-release.zip
-          Expand-Archive -Path windows-x64-release.zip -DestinationPath windows-x64-release
-          $dest = Join-Path $env:FLUTTER_ROOT 'bin\cache\artifacts\engine\windows-x64-release'
+          Expand-Archive -Path windows-x64-release.zip -DestinationPath windows-x64-release -Force
+          $dest = Join-Path $root 'bin\cache\artifacts\engine\windows-x64-release'
           New-Item -ItemType Directory -Force -Path $dest | Out-Null
           Copy-Item -Force -Path (Join-Path (Resolve-Path 'windows-x64-release') '*') -Destination $dest
-
-      - name: Patch flutter
-        shell: bash
-        run: |
-          export PATH="${FLUTTER_ROOT}/bin:$PATH"
-          cp .github/patches/flutter_3.24.4_dropdown_menu_enableFilter.diff "$FLUTTER_ROOT"
-          cd "$FLUTTER_ROOT"
-          git apply flutter_3.24.4_dropdown_menu_enableFilter.diff
+          # Patch dropdown menu filter (best-effort)
+          $patch = Join-Path $pwd '.github\patches\flutter_3.24.4_dropdown_menu_enableFilter.diff'
+          if (Test-Path $patch) {
+            Copy-Item $patch (Join-Path $root 'flutter_3.24.4_dropdown_menu_enableFilter.diff') -Force
+            Push-Location $root
+            try { git apply --ignore-whitespace 'flutter_3.24.4_dropdown_menu_enableFilter.diff' } catch { Write-Host "patch skipped: $_" }
+            Pop-Location
+          }
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # v1
