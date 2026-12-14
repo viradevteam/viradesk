@@ -374,6 +374,9 @@ class _ConnectionPageState extends State<ConnectionPage>
                           enableSuggestions: false,
                           keyboardType: TextInputType.visiblePassword,
                           focusNode: fieldFocusNode,
+                          textAlign: isRtlAppLocale()
+                              ? TextAlign.right
+                              : TextAlign.left,
                           style: const TextStyle(
                             fontFamily: 'WorkSans',
                             fontSize: 22,

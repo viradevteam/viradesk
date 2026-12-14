@@ -692,6 +692,50 @@ List<Locale> supportedLocales = const [
   Locale('hr'),
 ];
 
+/// Same rule as Rust `resolve_lang`: empty / "default" → Persian (`fa`).
+/// Strings already follow that; Flutter Directionality must match or Persian stays LTR.
+String resolvedAppLangCode() {
+  var lang = '';
+  try {
+    lang = bind.mainGetLocalOption(key: kCommConfKeyLang).trim().toLowerCase();
+  } catch (_) {}
+  if (lang == 'default') lang = '';
+  if (lang.isEmpty) lang = 'fa';
+  return lang;
+}
+
+Locale appLocaleFromConfig() {
+  final lang = resolvedAppLangCode();
+  switch (lang) {
+    case 'zh-cn':
+    case 'zh_cn':
+      return const Locale('zh', 'CN');
+    case 'zh-tw':
+    case 'zh_tw':
+      return const Locale('zh', 'TW');
+    case 'zh-sg':
+    case 'zh_sg':
+      return const Locale('zh', 'SG');
+    case 'pt-br':
+    case 'pt_br':
+    case 'pt-pt':
+    case 'pt_pt':
+      return const Locale('pt');
+    case 'en':
+    case 'en-us':
+    case 'en_us':
+      return const Locale('en', 'US');
+    default:
+      final primary = lang.split(RegExp(r'[-_]')).first;
+      return Locale(primary);
+  }
+}
+
+bool isRtlAppLocale() {
+  final code = appLocaleFromConfig().languageCode.toLowerCase();
+  return code == 'fa' || code == 'ar' || code == 'he' || code == 'ur';
+}
+
 String formatDurationToTime(Duration duration) {
   var totalTime = duration.inSeconds;
   final secs = totalTime % 60;

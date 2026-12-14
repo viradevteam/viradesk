@@ -365,6 +365,8 @@ void _runApp(
       darkTheme: MyTheme.darkTheme,
       themeMode: themeMode,
       home: home,
+      locale: appLocaleFromConfig(),
+      localeResolutionCallback: (device, supported) => appLocaleFromConfig(),
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
@@ -506,6 +508,8 @@ class _AppState extends State<App> with WidgetsBindingObserver {
               : isWeb
                   ? WebHomePage()
                   : HomePage(),
+          locale: appLocaleFromConfig(),
+          localeResolutionCallback: (device, supported) => appLocaleFromConfig(),
           localizationsDelegates: const [
             GlobalMaterialLocalizations.delegate,
             GlobalWidgetsLocalizations.delegate,
