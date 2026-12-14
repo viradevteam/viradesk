@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
-const sidebarColor = Color(0xFF0C6AF6);
-const backgroundStartColor = Color(0xFF0583EA);
-const backgroundEndColor = Color(0xFF0697EA);
+// ViraConnect / Virateam teal (match MyTheme.accent / remote home)
+const sidebarColor = Color(0xFF0D6B64);
+const backgroundStartColor = Color(0xFF0B2F30);
+const backgroundEndColor = Color(0xFF0D6B64);
 
 class DesktopTitleBar extends StatelessWidget {
   final Widget? child;
