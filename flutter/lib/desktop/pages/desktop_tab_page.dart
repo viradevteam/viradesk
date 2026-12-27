@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' as material;
 import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/common/widgets/malidesk_brand.dart';
 import 'package:flutter_hbb/consts.dart';
@@ -57,7 +58,7 @@ class DesktopTabPage extends StatefulWidget {
           final size = MediaQuery.of(context).size;
           return maliTheme(
             context,
-            Dialog(
+            material.Dialog(
               insetPadding: const EdgeInsets.all(20),
               clipBehavior: Clip.antiAlias,
               shape: RoundedRectangleBorder(
