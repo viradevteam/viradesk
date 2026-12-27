@@ -6,6 +6,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common.dart';
+import 'package:flutter_hbb/common/widgets/malidesk_brand.dart';
 import 'package:flutter_hbb/common/widgets/audio_input.dart';
 import 'package:flutter_hbb/common/widgets/setting_widgets.dart';
 import 'package:flutter_hbb/consts.dart';
@@ -176,8 +177,16 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
   void dispose() {
     _videoConnTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
-    Get.delete<PageController>(tag: _kSettingPageControllerTag);
-    Get.delete<Rx<SettingsTabKey>>(tag: _kSettingPageTabKeyTag);
+    if (Get.isRegistered<PageController>(tag: _kSettingPageControllerTag) &&
+        identical(Get.find<PageController>(tag: _kSettingPageControllerTag),
+            controller)) {
+      Get.delete<PageController>(tag: _kSettingPageControllerTag);
+    }
+    if (Get.isRegistered<Rx<SettingsTabKey>>(tag: _kSettingPageTabKeyTag) &&
+        identical(Get.find<Rx<SettingsTabKey>>(tag: _kSettingPageTabKeyTag),
+            selectedTab)) {
+      Get.delete<Rx<SettingsTabKey>>(tag: _kSettingPageTabKeyTag);
+    }
     // Get.delete does not dispose a plain ChangeNotifier.
     controller.dispose();
     super.dispose();
@@ -334,14 +343,27 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
               child: settingsText,
             ),
           ).marginOnly(left: 20),
-        if (!isWeb)
-          SizedBox(
-            height: 62,
-            child: settingsText,
-          ).marginOnly(left: 20, top: 10),
+        if (!isWeb) const SizedBox(height: 12),
         const Spacer(),
       ],
     );
+  }
+
+  Widget _maliSettingIcon(_TabInfo tab) {
+    switch (tab.key) {
+      case SettingsTabKey.general:
+        return const MaliIcon('settings', size: 22);
+      case SettingsTabKey.safety:
+        return const MaliIcon('security', size: 22);
+      case SettingsTabKey.network:
+        return const MaliIcon('upload', size: 22);
+      case SettingsTabKey.account:
+        return const MaliIcon('users', size: 22);
+      case SettingsTabKey.about:
+        return const MaliIcon('document', size: 22);
+      default:
+        return MaliIcon.glyph(tab.selected, size: 22);
+    }
   }
 
   Widget _listView({required List<_TabInfo> tabs}) {
@@ -375,17 +397,18 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
               height: _kTabHeight * 0.7,
               color: selected ? _accentColor : null,
             ),
-            Icon(
-              selected ? tab.selected : tab.unselected,
-              color: selected ? _accentColor : null,
-              size: 20,
-            ).marginOnly(left: 13, right: 10),
-            Text(
-              translate(tab.label),
-              style: TextStyle(
-                  color: selected ? _accentColor : null,
-                  fontWeight: FontWeight.w400,
-                  fontSize: _kContentFontSize),
+            const SizedBox(width: 12),
+            _maliSettingIcon(tab),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                translate(tab.label),
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    color: selected ? _accentColor : null,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    fontSize: 14),
+              ),
             ),
           ]),
         ),

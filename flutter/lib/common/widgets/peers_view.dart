@@ -14,6 +14,7 @@ import 'package:visibility_detector/visibility_detector.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../../common.dart';
+import 'malidesk_brand.dart';
 import '../../models/peer_model.dart';
 import '../../models/platform_model.dart';
 import 'peer_card.dart';
@@ -191,11 +192,7 @@ class _PeersViewState extends State<_PeersView>
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(
-                  Icons.sentiment_very_dissatisfied_rounded,
-                  color: Theme.of(context).tabBarTheme.labelColor,
-                  size: 40,
-                ).paddingOnly(bottom: 10),
+                const MaliIcon('apps', size: 44).paddingOnly(bottom: 10),
                 Text(
                   translate(
                     _emptyMessages[widget.peers.loadEvent] ?? 'Empty',
@@ -254,7 +251,9 @@ class _PeersViewState extends State<_PeersView>
                       ? Container(height: 45, child: visibilityChild)
                       : peerCardUiType.value == PeerUiType.grid
                           ? SizedBox(
-                              width: 220, height: 140, child: visibilityChild)
+                              width: 220,
+                              height: isRtlAppLocale() ? 156 : 140,
+                              child: visibilityChild)
                           : SizedBox(
                               width: 220, height: 42, child: visibilityChild))
                   : Container(child: visibilityChild);
@@ -282,6 +281,14 @@ class _PeersViewState extends State<_PeersView>
                               bottom: space / 2);
                         },
                       )
+                    : isRtlAppLocale()
+                    ? _MaliRtlGrid(
+                        itemCount: peers.length,
+                        itemHeight: peerCardUiType.value == PeerUiType.grid ? 156 : 48,
+                        spacing: space,
+                        itemBuilder: (BuildContext context, int index) {
+                          return buildOnePeer(peers[index], false);
+                        })
                     : DynamicGridView.builder(
                         gridDelegate: SliverGridDelegateWithWrapping(
                             mainAxisSpacing: space / 2,
@@ -594,5 +601,41 @@ class MyGroupPeerView extends BasePeersView {
       }
     }
     return true;
+  }
+}
+
+class _MaliRtlGrid extends StatelessWidget {
+  final int itemCount;
+  final double itemHeight;
+  final double spacing;
+  final IndexedWidgetBuilder itemBuilder;
+
+  const _MaliRtlGrid({
+    required this.itemCount,
+    required this.itemHeight,
+    required this.spacing,
+    required this.itemBuilder,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: LayoutBuilder(builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final columns = ((width + spacing) / (210 + spacing)).floor().clamp(1, 12);
+        return GridView.builder(
+          padding: EdgeInsets.zero,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: columns,
+            mainAxisExtent: itemHeight,
+            mainAxisSpacing: spacing,
+            crossAxisSpacing: spacing,
+          ),
+          itemCount: itemCount,
+          itemBuilder: itemBuilder,
+        );
+      }),
+    );
   }
 }

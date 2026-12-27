@@ -23,6 +23,7 @@ import 'package:provider/provider.dart';
 import 'package:pull_down_button/pull_down_button.dart';
 
 import '../../common.dart';
+import 'malidesk_brand.dart';
 import '../../models/platform_model.dart';
 
 class PeerTabPage extends StatefulWidget {
@@ -110,7 +111,7 @@ class _PeerTabPageState extends State<PeerTabPage>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Obx(() => SizedBox(
-              height: 32,
+              height: isDesktop ? 40 : 32,
               child: Container(
                 padding: stateGlobal.isPortrait.isTrue
                     ? EdgeInsets.symmetric(horizontal: 2)
@@ -128,7 +129,7 @@ class _PeerTabPageState extends State<PeerTabPage>
                   ],
                 )),
               ),
-            ).paddingOnly(right: stateGlobal.isPortrait.isTrue ? 0 : 12)),
+            ).paddingOnly(right: stateGlobal.isPortrait.isTrue || isRtlAppLocale() ? 0 : 12)),
         _createPeersView(),
       ],
     );
@@ -152,8 +153,14 @@ class _PeerTabPageState extends State<PeerTabPage>
           final deco = BoxDecoration(
               color: Theme.of(context).colorScheme.background,
               borderRadius: BorderRadius.circular(6));
-          final decoBorder = BoxDecoration(
-              border: Border(
+          final decoBorder = isDesktop
+              ? BoxDecoration(
+                  color: maliTeal.withOpacity(.10),
+                  borderRadius: BorderRadius.circular(9),
+                  border: Border.all(color: maliTeal.withOpacity(.22)),
+                )
+              : BoxDecoration(
+                  border: Border(
             bottom: BorderSide(width: 2, color: color!),
           ));
           counter += 1;
@@ -169,7 +176,9 @@ class _PeerTabPageState extends State<PeerTabPage>
                         decoration: (hover.value
                             ? (selected ? decoBorder : deco)
                             : (selected ? decoBorder : null)),
-                        child: Icon(model.tabIcon(t), color: color)
+                        child: (isDesktop
+                                ? _maliPeerTabIcon(t)
+                                : Icon(model.tabIcon(t), color: color))
                             .paddingSymmetric(horizontal: 4),
                       ).paddingSymmetric(horizontal: 4),
                       onTap: isOptionFixed(kOptionPeerTabIndex)
@@ -183,6 +192,23 @@ class _PeerTabPageState extends State<PeerTabPage>
                     ),
                   )));
         }).toList());
+  }
+
+  Widget _maliPeerTabIcon(int t) {
+    switch (t) {
+      case 0:
+        return const MaliIcon.glyph(Icons.history_rounded, size: 23);
+      case 1:
+        return const MaliIcon.glyph(Icons.star_rounded, size: 23);
+      case 2:
+        return const MaliIcon.glyph(Icons.explore_rounded, size: 23);
+      case 3:
+        return const MaliIcon('users', size: 23);
+      case 4:
+        return const MaliIcon('folder', size: 23);
+      default:
+        return const MaliIcon('apps', size: 23);
+    }
   }
 
   Widget _createPeersView() {
@@ -250,12 +276,14 @@ class _PeerTabPageState extends State<PeerTabPage>
           Navigator.pop(context);
         }
       },
-      child: SvgPicture.asset(
-        "assets/checkbox-outline.svg",
-        width: 18,
-        height: 18,
-        colorFilter: svgColor(textColor),
-      ),
+      child: isDesktop
+          ? const MaliIcon.glyph(Icons.check_box_rounded, size: 21)
+          : SvgPicture.asset(
+              "assets/checkbox-outline.svg",
+              width: 18,
+              height: 18,
+              colorFilter: svgColor(textColor),
+            ),
     );
   }
 
@@ -679,10 +707,12 @@ class _PeerSearchBarState extends State<PeerSearchBar> {
                 drawer = true;
               });
             },
-            child: Icon(
-              Icons.search_rounded,
-              color: Theme.of(context).hintColor,
-            ));
+            child: isDesktop
+                ? const MaliIcon.glyph(Icons.search_rounded, size: 22)
+                : Icon(
+                    Icons.search_rounded,
+                    color: Theme.of(context).hintColor,
+                  ));
   }
 
   Widget _buildSearchBar() {
@@ -837,14 +867,22 @@ class _PeerViewDropdownState extends State<PeerViewDropdown> {
     return _hoverAction(
         context: context,
         toolTip: translate('Change view'),
-        child: Icon(
-          peerCardUiType.value == PeerUiType.grid
-              ? Icons.grid_view_rounded
-              : peerCardUiType.value == PeerUiType.list
-                  ? Icons.view_list_rounded
-                  : Icons.view_agenda_rounded,
-          size: 18,
-        ),
+        child: isDesktop && peerCardUiType.value == PeerUiType.grid
+            ? const MaliIcon('apps', size: 21)
+            : isDesktop
+                ? MaliIcon.glyph(
+                    peerCardUiType.value == PeerUiType.list
+                        ? Icons.view_list_rounded
+                        : Icons.view_agenda_rounded,
+                    size: 21)
+                : Icon(
+                    peerCardUiType.value == PeerUiType.grid
+                        ? Icons.grid_view_rounded
+                        : peerCardUiType.value == PeerUiType.list
+                            ? Icons.view_list_rounded
+                            : Icons.view_agenda_rounded,
+                    size: 18,
+                  ),
         onTapDown: (details) {
           final x = details.globalPosition.dx;
           final y = details.globalPosition.dy;
@@ -917,10 +955,12 @@ class _PeerSortDropdownState extends State<PeerSortDropdown> {
     return _hoverAction(
       context: context,
       toolTip: translate('Sort by'),
-      child: Icon(
-        Icons.sort_rounded,
-        size: 18,
-      ),
+      child: isDesktop
+          ? const MaliIcon.glyph(Icons.sort_rounded, size: 21)
+          : Icon(
+              Icons.sort_rounded,
+              size: 18,
+            ),
       onTapDown: (details) {
         final x = details.globalPosition.dx;
         final y = details.globalPosition.dy;

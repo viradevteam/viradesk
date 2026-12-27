@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../common.dart';
+import 'malidesk_brand.dart';
 
 Widget getConnectionPageTitle(BuildContext context, bool isWeb) {
   return Row(
@@ -10,14 +11,22 @@ Widget getConnectionPageTitle(BuildContext context, bool isWeb) {
       Expanded(
           child: Row(
         children: [
-          AutoSizeText(
-            translate('Control Remote Desktop'),
-            maxLines: 1,
-            style: Theme.of(context)
-                .textTheme
-                .titleLarge
-                ?.merge(TextStyle(height: 1)),
-          ).marginOnly(right: 4),
+          const MaliIcon.glyph(Icons.desktop_windows_rounded, size: 26),
+          const SizedBox(width: 10),
+          Flexible(
+            child: AutoSizeText(
+              translate('Control Remote Desktop'),
+              maxLines: 1,
+              style: Theme.of(context).textTheme.titleLarge?.merge(
+                    const TextStyle(
+                        height: 1.3,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        fontFamily: 'Vazirmatn'),
+                  ),
+            ),
+          ),
+          const SizedBox(width: 6),
           Tooltip(
             waitDuration: Duration(milliseconds: 300),
             message: translate(isWeb ? "web_id_input_tip" : "id_input_tip"),

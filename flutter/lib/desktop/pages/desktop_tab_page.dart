@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_hbb/common.dart';
+import 'package:flutter_hbb/common/widgets/malidesk_brand.dart';
 import 'package:flutter_hbb/consts.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_home_page.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_setting_page.dart';
@@ -18,20 +19,107 @@ class DesktopTabPage extends StatefulWidget {
   @override
   State<DesktopTabPage> createState() => _DesktopTabPageState();
 
+  static DialogRoute<void>? _settingsRoute;
+
+  static void closeSettings() {
+    final route = _settingsRoute;
+    if (route == null) return;
+    _settingsRoute = null;
+    final navigator = route.navigator;
+    if (navigator != null && route.isActive) {
+      if (route.isCurrent) {
+        navigator.pop();
+      } else {
+        navigator.removeRoute(route);
+      }
+    }
+  }
+
   static void onAddSetting(
       {SettingsTabKey initialPage = SettingsTabKey.general}) {
     try {
-      DesktopTabController tabController = Get.find<DesktopTabController>();
-      tabController.add(TabInfo(
-          key: kTabLabelSettingPage,
-          label: kTabLabelSettingPage,
-          selectedIcon: Icons.build_sharp,
-          unselectedIcon: Icons.build_outlined,
-          page: DesktopSettingPage(
-            key: const ValueKey(kTabLabelSettingPage),
-            initialTabkey: initialPage,
-          )));
+      if (_settingsRoute?.isActive == true) return;
+      final navigator = globalKey.currentState;
+      if (navigator == null) return;
+      FocusManager.instance.primaryFocus?.unfocus();
+
+      if (bind.isIncomingOnly()) {
+        windowManager.setSize(getIncomingOnlySettingsSize());
+        setResizable(true);
+      }
+
+      final route = DialogRoute<void>(
+        context: navigator.context,
+        barrierDismissible: true,
+        barrierColor: Colors.black.withOpacity(.45),
+        barrierLabel: translate('Close'),
+        builder: (context) {
+          final size = MediaQuery.of(context).size;
+          return maliTheme(
+            context,
+            Dialog(
+              insetPadding: const EdgeInsets.all(20),
+              clipBehavior: Clip.antiAlias,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(18)),
+              child: SizedBox(
+                width: size.width - 40 < 1000 ? size.width - 40 : 1000,
+                height: size.height - 40 < 760 ? size.height - 40 : 760,
+                child: Column(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 18, vertical: 12),
+                      color: Theme.of(context).colorScheme.background,
+                      child: Row(
+                        children: [
+                          const MaliIcon('settings', size: 28),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'تنظیمات ریموت',
+                              style: TextStyle(
+                                fontFamily: 'Vazirmatn',
+                                fontSize: 18,
+                                fontWeight: FontWeight.w700,
+                                color: Theme.of(context)
+                                    .textTheme
+                                    .titleLarge
+                                    ?.color,
+                              ),
+                            ),
+                          ),
+                          TextButton.icon(
+                            onPressed: closeSettings,
+                            icon: const Icon(Icons.close_rounded, size: 20),
+                            label: const Text('خروج از تنظیمات'),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Expanded(
+                      child: DesktopSettingPage(
+                        key: const ValueKey(kTabLabelSettingPage),
+                        initialTabkey: initialPage,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      );
+      _settingsRoute = route;
+      navigator.push(route).whenComplete(() {
+        if (identical(_settingsRoute, route)) _settingsRoute = null;
+        if (bind.isIncomingOnly()) {
+          windowManager.setSize(getIncomingOnlyHomeSize());
+          setResizable(false);
+        }
+      });
     } catch (e) {
+      _settingsRoute = null;
       debugPrintStack(label: '$e');
     }
   }

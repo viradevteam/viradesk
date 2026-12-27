@@ -316,8 +316,7 @@ class AutocompletePeerTileState extends State<AutocompletePeerTile> {
                   children: [
                     Container(
                         decoration: BoxDecoration(
-                          color: str2color(
-                              '${widget.peer.id}${widget.peer.platform}', 0x7f),
+                          color: const Color(0xFF087F78),
                           borderRadius: BorderRadius.only(
                             topLeft: Radius.circular(tileRadius),
                             bottomLeft: Radius.circular(tileRadius),
@@ -332,7 +331,7 @@ class AutocompletePeerTileState extends State<AutocompletePeerTile> {
                                 size: 30))),
                     Expanded(
                       child: Container(
-                          padding: EdgeInsets.only(left: 10),
+                          padding: EdgeInsetsDirectional.only(start: 10),
                           decoration: BoxDecoration(
                             color: Theme.of(context).colorScheme.background,
                             borderRadius: BorderRadius.only(
@@ -384,7 +383,7 @@ class AutocompletePeerTileState extends State<AutocompletePeerTile> {
                                                         : Container(),
                                                   ])),
                                               Align(
-                                                alignment: Alignment.centerLeft,
+                                                alignment: AlignmentDirectional.centerStart,
                                                 child: Text(
                                                   name,
                                                   style: greyStyle,

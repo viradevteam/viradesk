@@ -9,6 +9,7 @@ import 'package:get/get.dart';
 import 'package:provider/provider.dart';
 
 import '../../common.dart';
+import 'malidesk_brand.dart';
 import '../../common/formatter/id_formatter.dart';
 import '../../models/peer_model.dart';
 import '../../models/platform_model.dart';
@@ -187,8 +188,12 @@ class _PeerCardState extends State<_PeerCard>
                         Expanded(
                             child: Text(
                           peer.alias.isEmpty ? formatID(peer.id) : peer.alias,
+                          textAlign: isRtlAppLocale()
+                              ? TextAlign.right
+                              : TextAlign.start,
                           overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.titleSmall,
+                          style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                              fontWeight: isDesktop ? FontWeight.w600 : null),
                         )),
                       ]).marginOnly(top: isPortrait ? 0 : 2),
                       Row(
@@ -198,7 +203,7 @@ class _PeerCardState extends State<_PeerCard>
                               message: name,
                               waitDuration: const Duration(seconds: 1),
                               child: Align(
-                                alignment: Alignment.centerLeft,
+                                alignment: AlignmentDirectional.centerStart,
                                 child: Text(
                                   name,
                                   style: isPortrait ? null : greyStyle,
@@ -214,7 +219,7 @@ class _PeerCardState extends State<_PeerCard>
                                 message: peer.note,
                                 waitDuration: const Duration(seconds: 1),
                                 child: Align(
-                                  alignment: Alignment.centerLeft,
+                                  alignment: AlignmentDirectional.centerStart,
                                   child: Text(
                                     peer.note,
                                     style: isPortrait ? null : greyStyle,
@@ -303,7 +308,18 @@ class _PeerCardState extends State<_PeerCard>
               children: [
                 Expanded(
                   child: Container(
-                    color: str2color('${peer.id}${peer.platform}', 0x7f),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topRight,
+                        end: Alignment.bottomLeft,
+                        colors: isDesktop
+                            ? const [Color(0xFF063746), Color(0xFF087F78)]
+                            : [
+                                str2color('${peer.id}${peer.platform}', 0x7f),
+                                str2color('${peer.id}${peer.platform}', 0x7f),
+                              ],
+                      ),
+                    ),
                     child: Row(
                       children: [
                         Expanded(
@@ -312,8 +328,30 @@ class _PeerCardState extends State<_PeerCard>
                             children: [
                               Container(
                                 padding: const EdgeInsets.all(6),
-                                child:
-                                    getPlatformImage(peer.platform, size: 60),
+                                child: isDesktop
+                                    ? Container(
+                                        width: 54,
+                                        height: 54,
+                                        alignment: Alignment.center,
+                                        decoration: BoxDecoration(
+                                          gradient: const LinearGradient(
+                                            begin: Alignment.topLeft,
+                                            end: Alignment.bottomRight,
+                                            colors: [
+                                              Color(0xFFE9FFF8),
+                                              Color(0xFFBDF5E6)
+                                            ],
+                                          ),
+                                          borderRadius: BorderRadius.circular(14),
+                                        ),
+                                        child: MaliIcon.glyph(
+                                          peer.platform.toLowerCase() == 'android'
+                                              ? Icons.phone_android_rounded
+                                              : Icons.desktop_windows_rounded,
+                                          size: 34,
+                                        ),
+                                      )
+                                    : getPlatformImage(peer.platform, size: 60),
                               ),
                               Row(
                                 children: [
@@ -323,10 +361,17 @@ class _PeerCardState extends State<_PeerCard>
                                       waitDuration: const Duration(seconds: 1),
                                       child: Text(
                                         name,
-                                        style: const TextStyle(
-                                            color: Colors.white70,
-                                            fontSize: 12),
-                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                            color: isDesktop
+                                                ? Colors.white
+                                                : Colors.white70,
+                                            fontSize: isDesktop ? 13 : 12,
+                                            fontWeight: isDesktop
+                                                ? FontWeight.w500
+                                                : FontWeight.normal),
+                                        textAlign: isRtlAppLocale()
+                                            ? TextAlign.right
+                                            : TextAlign.center,
                                         overflow: TextOverflow.ellipsis,
                                       ),
                                     ),
@@ -359,7 +404,11 @@ class _PeerCardState extends State<_PeerCard>
                   ),
                 ),
                 Container(
-                  color: Theme.of(context).colorScheme.background,
+                  color: isDesktop
+                      ? (Theme.of(context).brightness == Brightness.dark
+                          ? const Color(0xFF293137)
+                          : const Color(0xFFF3F8F6))
+                      : Theme.of(context).colorScheme.background,
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -369,8 +418,12 @@ class _PeerCardState extends State<_PeerCard>
                         Expanded(
                             child: Text(
                           peer.alias.isEmpty ? formatID(peer.id) : peer.alias,
+                          textAlign: isRtlAppLocale()
+                              ? TextAlign.right
+                              : TextAlign.start,
                           overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.titleSmall,
+                          style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                              fontWeight: isDesktop ? FontWeight.w600 : null),
                         )),
                       ]).paddingSymmetric(vertical: 8)),
                       checkBoxOrActionMoreLandscape(peer, isTile: false),

@@ -6,6 +6,7 @@ import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common.dart';
+import 'package:flutter_hbb/common/widgets/malidesk_brand.dart';
 import 'package:flutter_hbb/common/widgets/animated_rotation_widget.dart';
 import 'package:flutter_hbb/common/widgets/custom_password.dart';
 import 'package:flutter_hbb/consts.dart';
@@ -61,100 +62,109 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   Widget build(BuildContext context) {
     super.build(context);
     final isIncomingOnly = bind.isIncomingOnly();
-    // ViraConnect remote layout: ads (physical left) | peers | ID/auth (physical right).
-    // Keep this Row LTR so sidebar positions stay put when app locale is RTL (fa).
     return _buildBlock(
-        child: Row(
-      textDirection: TextDirection.ltr,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (!isIncomingOnly) buildAdsPane(context),
-        if (!isIncomingOnly) const VerticalDivider(width: 1),
-        if (!isIncomingOnly) Expanded(child: buildRightPane(context)),
-        if (!isIncomingOnly) const VerticalDivider(width: 1),
-        buildLeftPane(context),
-      ],
-    ));
+      child: Builder(builder: (context) => maliTheme(
+        context,
+        Builder(builder: (context) => LayoutBuilder(builder: (context, c) {
+          final compact = c.maxWidth < 1100;
+          return Container(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            child: Row(
+              textDirection: isRtlAppLocale() ? TextDirection.rtl : TextDirection.ltr,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                buildLeftPane(context, width: compact ? 240 : 270),
+                if (!isIncomingOnly) Expanded(child: buildRightPane(context)),
+                if (!isIncomingOnly) buildAdsPane(context, width: compact ? 164 : 196),
+              ],
+            ),
+          );
+        })),
+      )),
+    );
   }
 
-  Widget buildAdsPane(BuildContext context) {
+  Widget buildAdsPane(BuildContext context, {double width = 196}) {
     final slots = <Map<String, String>>[
       {
         'title': 'کافی‌مالی',
         'sub': 'فروشگاه به سپیدار',
         'url': 'https://coffeemali.com/',
+        'icon': 'folder',
       },
       {
         'title': 'ویراتیم',
         'sub': 'زیرساخت دیجیتال',
         'url': 'https://virateam.com/',
-      },
-      {
-        'title': 'ویراکانکت CRM',
-        'sub': 'مدیریت مشتری',
-        'url': 'https://virateamcrm.com/',
+        'icon': 'upload',
       },
     ];
-    return Container(
-      width: 200.0,
-      color: Theme.of(context).colorScheme.background,
-      padding: const EdgeInsets.fromLTRB(10, 12, 10, 12),
-      child: Column(
-        children: [
-          for (final s in slots) ...[
-            Expanded(
-              child: InkWell(
-                onTap: () async {
-                  final u = Uri.tryParse(s['url']!);
-                  if (u != null) {
-                    await launchUrl(u, mode: LaunchMode.externalApplication);
-                  }
-                },
-                borderRadius: BorderRadius.circular(14),
-                child: Container(
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: viraTeal.withOpacity(0.28)),
-                    gradient: LinearGradient(
-                      begin: Alignment.topRight,
-                      end: Alignment.bottomLeft,
-                      colors: [
-                        viraTealDeep,
-                        viraTeal.withOpacity(0.92),
-                      ],
+    final textColor = Theme.of(context).textTheme.titleLarge?.color;
+    return SizedBox(
+      width: width,
+      child: SingleChildScrollView(
+        padding: const EdgeInsetsDirectional.fromSTEB(0, 16, 16, 16),
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: maliCard(context),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Text('دسترسی سریع',
+                    style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: textColor)),
+              ),
+              for (final s in slots)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: InkWell(
+                    onTap: () async {
+                      final u = Uri.tryParse(s['url']!);
+                      if (u != null) {
+                        await launchUrl(u, mode: LaunchMode.externalApplication);
+                      }
+                    },
+                    borderRadius: BorderRadius.circular(12),
+                    child: Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: maliTeal.withOpacity(.06),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: maliTeal.withOpacity(.12)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(children: [
+                            MaliIcon(s['icon']!, size: 30),
+                            const Spacer(),
+                            Icon(Icons.open_in_new_rounded,
+                                size: 15, color: textColor?.withOpacity(.45)),
+                          ]),
+                          const SizedBox(height: 10),
+                          Text(s['title']!,
+                              style: TextStyle(
+                                  color: textColor,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 14)),
+                          const SizedBox(height: 3),
+                          Text(s['sub']!,
+                              style: TextStyle(
+                                  color: textColor?.withOpacity(.65),
+                                  fontSize: 12,
+                                  height: 1.5)),
+                        ],
+                      ),
                     ),
                   ),
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        s['title']!,
-                        style: const TextStyle(
-                          color: Color(0xFFE8F6F4),
-                          fontWeight: FontWeight.w800,
-                          fontSize: 14,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        s['sub']!,
-                        style: TextStyle(
-                          color: const Color(0xFFE8F6F4).withOpacity(0.78),
-                          fontSize: 11,
-                          height: 1.3,
-                        ),
-                      ),
-                    ],
-                  ),
                 ),
-              ),
-            ),
-            if (s != slots.last) const SizedBox(height: 10),
-          ],
-        ],
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -164,7 +174,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
         block: _block, mask: true, use: canBeBlocked, child: child);
   }
 
-  Widget buildLeftPane(BuildContext context) {
+  Widget buildLeftPane(BuildContext context, {double width = 270}) {
     final isIncomingOnly = bind.isIncomingOnly();
     final isOutgoingOnly = bind.isOutgoingOnly();
     final children = <Widget>[
@@ -174,10 +184,6 @@ class _DesktopHomePageState extends State<DesktopHomePage>
           alignment: Alignment.center,
           child: loadPowered(context),
         ),
-      Align(
-        alignment: Alignment.center,
-        child: loadLogo(),
-      ),
       buildTip(context),
       if (!isOutgoingOnly) buildIDBoard(context),
       if (!isOutgoingOnly) buildPasswordBoard(context),
@@ -218,49 +224,46 @@ class _DesktopHomePageState extends State<DesktopHomePage>
     return ChangeNotifierProvider.value(
       value: gFFI.serverModel,
       child: Container(
-        width: isIncomingOnly ? 280.0 : 200.0,
-        color: Theme.of(context).colorScheme.background,
-        child: Stack(
+        width: isIncomingOnly ? 280.0 : width,
+        margin: const EdgeInsetsDirectional.fromSTEB(16, 16, 0, 16),
+        decoration: maliCard(context),
+        child: Column(
           children: [
-            Column(
-              children: [
-                SingleChildScrollView(
-                  controller: _leftPaneScrollController,
-                  child: Column(
-                    key: _childKey,
-                    children: children,
-                  ),
+            Expanded(
+              child: SingleChildScrollView(
+                controller: _leftPaneScrollController,
+                child: Column(
+                  key: _childKey,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: children,
                 ),
-                Expanded(child: Container())
-              ],
+              ),
             ),
-            if (isOutgoingOnly)
-              Positioned(
-                bottom: 6,
-                left: 12,
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: InkWell(
-                    child: Obx(
-                      () => Icon(
-                        Icons.settings,
-                        color: _editHover.value
-                            ? textColor
-                            : Colors.grey.withOpacity(0.5),
-                        size: 22,
-                      ),
-                    ),
-                    onTap: () => {
-                      if (DesktopSettingPage.tabKeys.isNotEmpty)
-                        {
-                          DesktopSettingPage.switch2page(
-                              DesktopSettingPage.tabKeys[0])
-                        }
-                    },
-                    onHover: (value) => _editHover.value = value,
+            if (!bind.isDisableSettings())
+              Padding(
+                padding: const EdgeInsets.all(14),
+                child: OutlinedButton.icon(
+                  onPressed: () {
+                    if (isOutgoingOnly && DesktopSettingPage.tabKeys.isNotEmpty) {
+                      DesktopSettingPage.switch2page(DesktopSettingPage.tabKeys[0]);
+                    } else {
+                      DesktopTabPage.onAddSetting();
+                    }
+                  },
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(double.infinity, 44),
+                    side: BorderSide(color: maliTeal.withOpacity(.2)),
+                    backgroundColor: maliTeal.withOpacity(.04),
                   ),
+                  icon: const MaliIcon('settings', size: 22),
+                  label: Text(translate('Settings'),
+                      style: TextStyle(
+                          fontFamily: 'Vazirmatn',
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: textColor)),
                 ),
-              )
+              ),
           ],
         ),
       ),
@@ -274,98 +277,125 @@ class _DesktopHomePageState extends State<DesktopHomePage>
     );
   }
 
-  buildIDBoard(BuildContext context) {
-    final model = gFFI.serverModel;
+  Widget _credentialCard({
+    required BuildContext context,
+    required Widget icon,
+    required String label,
+    required TextEditingController controller,
+    required List<Widget> actions,
+    Widget? trailing,
+    bool canCopy = true,
+  }) {
+    final textColor = Theme.of(context).textTheme.titleLarge?.color;
+    void copy() {
+      if (!canCopy) return;
+      Clipboard.setData(ClipboardData(text: controller.text));
+      showToast(translate("Copied"));
+    }
+
     return Container(
-      margin: const EdgeInsetsDirectional.only(start: 20, end: 11),
-      height: 57,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.baseline,
-        textBaseline: TextBaseline.alphabetic,
+      margin: const EdgeInsets.fromLTRB(14, 12, 14, 0),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: maliTeal.withOpacity(.055),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: maliTeal.withOpacity(.12)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            width: 2,
-            decoration: const BoxDecoration(color: MyTheme.accent),
-          ).marginOnly(top: 5),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsetsDirectional.only(start: 7),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    height: 25,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          translate("ID"),
-                          textAlign: TextAlign.start,
-                          style: TextStyle(
-                              fontSize: 14,
-                              color: Theme.of(context)
-                                  .textTheme
-                                  .titleLarge
-                                  ?.color
-                                  ?.withOpacity(0.5)),
-                        ).marginOnly(top: 5),
-                        buildPopupMenu(context)
-                      ],
-                    ),
-                  ),
-                  Flexible(
-                    child: Row(
-                      textDirection: isRtlAppLocale()
-                          ? TextDirection.rtl
-                          : TextDirection.ltr,
-                      children: [
-                        Expanded(
-                          child: GestureDetector(
-                            onDoubleTap: () {
-                              Clipboard.setData(
-                                  ClipboardData(text: model.serverId.text));
-                              showToast(translate("Copied"));
-                            },
-                            child: TextFormField(
-                              controller: model.serverId,
-                              readOnly: true,
-                              textAlign: isRtlAppLocale()
-                                  ? TextAlign.right
-                                  : TextAlign.left,
-                              decoration: const InputDecoration(
-                                border: InputBorder.none,
-                                contentPadding:
-                                    EdgeInsets.only(top: 10, bottom: 10),
-                              ),
-                              style: const TextStyle(
-                                fontSize: 22,
-                              ),
-                            ).workaroundFreezeLinuxMint(),
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: translate("Copy"),
-                          padding: EdgeInsets.zero,
-                          constraints:
-                              const BoxConstraints(minWidth: 28, minHeight: 28),
-                          icon: Icon(Icons.copy_rounded,
-                              size: 18, color: viraTeal),
-                          onPressed: () {
-                            Clipboard.setData(
-                                ClipboardData(text: model.serverId.text));
-                            showToast(translate("Copied"));
-                          },
-                        ),
-                      ],
-                    ),
-                  )
-                ],
-              ),
+          Row(children: [
+            icon,
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(label,
+                  textAlign: TextAlign.start,
+                  style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: textColor?.withOpacity(.75))),
             ),
-          ),
+            if (trailing != null) trailing,
+          ]),
+          const SizedBox(height: 8),
+          LayoutBuilder(builder: (context, constraints) {
+            final value = GestureDetector(
+                onDoubleTap: copy,
+                child: TextFormField(
+                  controller: controller,
+                  readOnly: true,
+                  textDirection: TextDirection.ltr,
+                  textAlign: isRtlAppLocale() ? TextAlign.right : TextAlign.left,
+                  decoration: const InputDecoration(
+                    filled: false,
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    isDense: true,
+                    contentPadding: EdgeInsets.symmetric(vertical: 6),
+                  ),
+                  style: TextStyle(
+                    fontFamily: 'Segoe UI',
+                    fontSize: 19,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: .4,
+                    color: textColor,
+                  ),
+                ).workaroundFreezeLinuxMint()
+              );
+            if (actions.length > 1) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  value,
+                  const SizedBox(height: 6),
+                  Row(children: actions),
+                ],
+              );
+            }
+            return Row(children: [Expanded(child: value), ...actions]);
+          }),
         ],
       ),
+    );
+  }
+
+  Widget _credentialAction(String tooltip, IconData icon, VoidCallback onTap) {
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(start: 4),
+      child: Tooltip(
+        message: tooltip,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(8),
+          child: Container(
+            width: 30,
+            height: 30,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: maliTeal.withOpacity(.09),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: MaliIcon.glyph(icon, size: 18),
+          ),
+        ),
+      ),
+    );
+  }
+
+  buildIDBoard(BuildContext context) {
+    final model = gFFI.serverModel;
+    return _credentialCard(
+      context: context,
+      icon: const MaliIcon.glyph(Icons.desktop_windows_rounded, size: 20),
+      label: translate("ID"),
+      controller: model.serverId,
+      actions: [
+        _credentialAction(translate("Copy"), Icons.content_copy_rounded, () {
+          Clipboard.setData(ClipboardData(text: model.serverId.text));
+          showToast(translate("Copied"));
+        }),
+      ],
     );
   }
 
@@ -405,148 +435,65 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   }
 
   buildPasswordBoard2(BuildContext context, ServerModel model) {
-    RxBool refreshHover = false.obs;
-    RxBool editHover = false.obs;
-    final textColor = Theme.of(context).textTheme.titleLarge?.color;
     final showOneTime = model.approveMode != 'click' &&
         model.verificationMethod != kUsePermanentPassword;
-    return Container(
-      margin: const EdgeInsetsDirectional.only(
-          start: 20.0, end: 16, top: 13, bottom: 13),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.baseline,
-        textBaseline: TextBaseline.alphabetic,
-        children: [
-          Container(
-            width: 2,
-            height: 52,
-            decoration: BoxDecoration(color: MyTheme.accent),
-          ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsetsDirectional.only(start: 7),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  AutoSizeText(
-                    translate("One-time Password"),
-                    textAlign: TextAlign.start,
-                    style: TextStyle(
-                        fontSize: 14, color: textColor?.withOpacity(0.5)),
-                    maxLines: 1,
-                  ),
-                  Row(
-                    textDirection: isRtlAppLocale()
-                        ? TextDirection.rtl
-                        : TextDirection.ltr,
-                    children: [
-                      Expanded(
-                        child: GestureDetector(
-                          onDoubleTap: () {
-                            if (showOneTime) {
-                              Clipboard.setData(
-                                  ClipboardData(text: model.serverPasswd.text));
-                              showToast(translate("Copied"));
-                            }
-                          },
-                          child: TextFormField(
-                            controller: model.serverPasswd,
-                            readOnly: true,
-                            textAlign: isRtlAppLocale()
-                                ? TextAlign.right
-                                : TextAlign.left,
-                            decoration: InputDecoration(
-                              border: InputBorder.none,
-                              contentPadding:
-                                  EdgeInsets.only(top: 14, bottom: 10),
-                            ),
-                            style: TextStyle(fontSize: 15),
-                          ).workaroundFreezeLinuxMint(),
-                        ),
-                      ),
-                      if (showOneTime)
-                        AnimatedRotationWidget(
-                          onPressed: () => bind.mainUpdateTemporaryPassword(),
-                          child: Tooltip(
-                            message: translate('Refresh Password'),
-                            child: Obx(() => RotatedBox(
-                                quarterTurns: 2,
-                                child: Icon(
-                                  Icons.refresh,
-                                  color: refreshHover.value
-                                      ? textColor
-                                      : Color(0xFFDDDDDD),
-                                  size: 22,
-                                ))),
-                          ),
-                          onHover: (value) => refreshHover.value = value,
-                        ).marginOnly(right: 8, top: 4),
-                      if (!bind.isDisableSettings())
-                        InkWell(
-                          child: Tooltip(
-                            message: translate('Change Password'),
-                            child: Obx(
-                              () => Icon(
-                                Icons.edit,
-                                color: editHover.value
-                                    ? textColor
-                                    : Color(0xFFDDDDDD),
-                                size: 22,
-                              ).marginOnly(right: 8, top: 4),
-                            ),
-                          ),
-                          onTap: () => DesktopSettingPage.switch2page(
-                              SettingsTabKey.safety),
-                          onHover: (value) => editHover.value = value,
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
+    return _credentialCard(
+      context: context,
+      icon: const MaliIcon('security', size: 20),
+      label: translate("One-time Password"),
+      controller: model.serverPasswd,
+      canCopy: showOneTime,
+      actions: [
+        if (showOneTime)
+          _credentialAction(translate("Copy"), Icons.content_copy_rounded, () {
+            Clipboard.setData(ClipboardData(text: model.serverPasswd.text));
+            showToast(translate("Copied"));
+          }),
+        if (showOneTime)
+          _credentialAction(translate('Refresh Password'),
+              Icons.refresh_rounded, () => bind.mainUpdateTemporaryPassword()),
+        if (!bind.isDisableSettings())
+          _credentialAction(
+              translate('Change Password'),
+              Icons.edit_rounded,
+              () => DesktopSettingPage.switch2page(SettingsTabKey.safety)),
+      ],
     );
   }
 
   buildTip(BuildContext context) {
     final isOutgoingOnly = bind.isOutgoingOnly();
+    final textColor = Theme.of(context).textTheme.titleLarge?.color;
     return Padding(
-      padding: const EdgeInsetsDirectional.only(
-          start: 20.0, end: 16, top: 16.0, bottom: 5),
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 4),
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.start,
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Column(
-            children: [
-              if (!isOutgoingOnly)
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Text(
-                    translate("Your Desktop"),
-                    textAlign: TextAlign.start,
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                ),
-            ],
-          ),
-          SizedBox(
-            height: 10.0,
-          ),
           if (!isOutgoingOnly)
-            Text(
-              translate("desk_tip"),
-              overflow: TextOverflow.clip,
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          if (isOutgoingOnly)
-            Text(
-              translate("outgoing_only_desk_tip"),
-              overflow: TextOverflow.clip,
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
+            Row(children: [
+              Image.asset('assets/malidesk/logo-mark.png',
+                  width: 38, height: 32, fit: BoxFit.contain),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  translate("Your Desktop"),
+                  textAlign: TextAlign.start,
+                  style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: textColor),
+                ),
+              ),
+            ]),
+          const SizedBox(height: 10),
+          Text(
+            translate(isOutgoingOnly ? "outgoing_only_desk_tip" : "desk_tip"),
+            textAlign: TextAlign.start,
+            style: TextStyle(
+                fontSize: 12.5,
+                height: 1.8,
+                color: textColor?.withOpacity(.68)),
+          ),
         ],
       ),
     );

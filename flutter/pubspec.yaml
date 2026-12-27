@@ -157,8 +157,19 @@ flutter:
   # To add assets to your application, add an assets section, like this:
   assets:
     - assets/
+    - assets/malidesk/
 
   fonts:
+    - family: Vazirmatn
+      fonts:
+        - asset: assets/malidesk/Vazirmatn-Regular.ttf
+          weight: 400
+        - asset: assets/malidesk/Vazirmatn-Medium.ttf
+          weight: 500
+        - asset: assets/malidesk/Vazirmatn-SemiBold.ttf
+          weight: 600
+        - asset: assets/malidesk/Vazirmatn-Bold.ttf
+          weight: 700
     - family: GestureIcons
       fonts:
         - asset: assets/gestures.ttf

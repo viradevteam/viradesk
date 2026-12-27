@@ -7,6 +7,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_hbb/common/widgets/connection_page_title.dart';
 import 'package:flutter_hbb/consts.dart';
+import 'package:flutter_hbb/common/widgets/malidesk_brand.dart';
 import 'package:flutter_hbb/desktop/widgets/popup_menu.dart';
 import 'package:flutter_hbb/models/state_model.dart';
 import 'package:get/get.dart';
@@ -169,6 +170,8 @@ class _ConnectionPageState extends State<ConnectionPage>
   Iterable<Peer> _autocompleteOpts = [];
 
   final _menuOpen = false.obs;
+  final GlobalKey _remoteFieldKey = GlobalKey();
+  final LayerLink _remoteFieldLink = LayerLink();
 
   @override
   void initState() {
@@ -258,26 +261,41 @@ class _ConnectionPageState extends State<ConnectionPage>
   @override
   Widget build(BuildContext context) {
     final isOutgoingOnly = bind.isOutgoingOnly();
-    return Column(
-      children: [
-        Expanded(
-            child: Column(
-          children: [
-            Row(
-              children: [
-                Flexible(child: _buildRemoteIDTextField(context)),
-              ],
-            ).marginOnly(top: 22),
-            SizedBox(height: 12),
-            Divider().paddingOnly(right: 12),
-            Expanded(child: PeerTabPage()),
-          ],
-        ).paddingOnly(left: 12.0)),
-        // Keep Ready status; setup-server tip removed from OnlineStatusWidget.
-        if (!isOutgoingOnly) const Divider(height: 1),
-        if (!isOutgoingOnly) OnlineStatusWidget()
-      ],
-    );
+    return LayoutBuilder(builder: (context, constraints) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 16, 14),
+            child: _buildRemoteIDTextField(context),
+          ),
+          Expanded(
+            child: Container(
+              margin: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 8),
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+              decoration: maliCard(context),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(children: [
+                    const MaliIcon('apps', size: 22),
+                    const SizedBox(width: 8),
+                    Text('دستگاه‌ها',
+                        style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: Theme.of(context).textTheme.titleLarge?.color)),
+                  ]),
+                  const SizedBox(height: 10),
+                  Expanded(child: PeerTabPage()),
+                ],
+              ),
+            ),
+          ),
+          if (!isOutgoingOnly) OnlineStatusWidget(),
+        ],
+      );
+    });
   }
 
   /// Callback for the connect button.
@@ -299,15 +317,13 @@ class _ConnectionPageState extends State<ConnectionPage>
   /// Search for a peer.
   Widget _buildRemoteIDTextField(BuildContext context) {
     var w = Container(
-      width: 320 + 20 * 2,
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 22),
-      decoration: BoxDecoration(
-          borderRadius: const BorderRadius.all(Radius.circular(13)),
-          border: Border.all(color: Theme.of(context).colorScheme.background)),
-      child: Ink(
-        child: Column(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: maliCard(context),
+      child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            getConnectionPageTitle(context, false).marginOnly(bottom: 15),
+            getConnectionPageTitle(context, false).marginOnly(bottom: 14),
             Row(
               children: [
                 Expanded(
@@ -369,7 +385,11 @@ class _ConnectionPageState extends State<ConnectionPage>
                   ) {
                     updateTextAndPreserveSelection(
                         fieldTextEditingController, _idController.text);
-                    return Obx(() => TextField(
+                    return CompositedTransformTarget(
+                      link: _remoteFieldLink,
+                      child: Obx(() => TextField(
+                          key: _remoteFieldKey,
+                          textDirection: TextDirection.ltr,
                           autocorrect: false,
                           enableSuggestions: false,
                           keyboardType: TextInputType.visiblePassword,
@@ -378,19 +398,32 @@ class _ConnectionPageState extends State<ConnectionPage>
                               ? TextAlign.right
                               : TextAlign.left,
                           style: const TextStyle(
-                            fontFamily: 'WorkSans',
-                            fontSize: 22,
+                            fontFamily: 'Segoe UI',
+                            fontSize: 19,
                             height: 1.4,
                           ),
                           maxLines: 1,
                           cursorColor:
                               Theme.of(context).textTheme.titleLarge?.color,
                           decoration: InputDecoration(
-                              filled: false,
+                              filled: true,
+                              fillColor: Theme.of(context).scaffoldBackgroundColor,
                               counterText: '',
                               hintText: _idInputFocused.value
                                   ? null
                                   : translate('Enter Remote ID'),
+                              hintStyle: const TextStyle(
+                                  fontFamily: 'Vazirmatn',
+                                  fontSize: 14,
+                                  color: Color(0xFF71827F)),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                                borderSide: BorderSide(color: maliTeal.withOpacity(.22)),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                                borderSide: const BorderSide(color: maliTeal, width: 1.5),
+                              ),
                               contentPadding: const EdgeInsets.symmetric(
                                   horizontal: 15, vertical: 13)),
                           controller: fieldTextEditingController,
@@ -401,7 +434,8 @@ class _ConnectionPageState extends State<ConnectionPage>
                           onSubmitted: (_) {
                             onConnect();
                           },
-                        ).workaroundFreezeLinuxMint());
+                        ).workaroundFreezeLinuxMint()),
+                    );
                   },
                   onSelected: (option) {
                     setState(() {
@@ -423,51 +457,55 @@ class _ConnectionPageState extends State<ConnectionPage>
                     }
                     maxHeight = maxHeight.clamp(0, 200);
 
-                    return Align(
-                      alignment: Alignment.topLeft,
-                      child: Container(
-                          decoration: BoxDecoration(
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withOpacity(0.3),
-                                blurRadius: 5,
-                                spreadRadius: 1,
-                              ),
-                            ],
+                    final field = _remoteFieldKey.currentContext?.findRenderObject();
+                    final fieldSize = field is RenderBox && field.hasSize
+                        ? field.size
+                        : const Size(320, 48);
+                    final loading = _allPeersLoader.peers.isEmpty &&
+                        !_allPeersLoader.isPeersLoaded;
+                    return CompositedTransformFollower(
+                      link: _remoteFieldLink,
+                      showWhenUnlinked: false,
+                      targetAnchor: Alignment.bottomLeft,
+                      followerAnchor: Alignment.topLeft,
+                      offset: const Offset(0, 4),
+                      child: SizedBox(
+                        width: fieldSize.width,
+                        child: maliTheme(
+                          this.context,
+                          Material(
+                            elevation: 6,
+                            color: Theme.of(this.context).brightness == Brightness.dark
+                                ? const Color(0xFF22272D)
+                                : Colors.white,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                              side: BorderSide(color: maliTeal.withOpacity(.2)),
+                            ),
+                            clipBehavior: Clip.antiAlias,
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(
+                                  maxHeight: loading ? 80 : maxHeight + 4),
+                              child: loading
+                                  ? const SizedBox(
+                                      height: 80,
+                                      child: Center(
+                                          child: CircularProgressIndicator(
+                                              strokeWidth: 2)))
+                                  : ListView(
+                                      shrinkWrap: true,
+                                      padding: const EdgeInsets.only(top: 5),
+                                      children: options
+                                          .where((peer) => peer.id.isNotEmpty)
+                                          .map((peer) => AutocompletePeerTile(
+                                              onSelect: () => onSelected(peer),
+                                              peer: peer))
+                                          .toList(),
+                                    ),
+                            ),
                           ),
-                          child: ClipRRect(
-                              borderRadius: BorderRadius.circular(5),
-                              child: Material(
-                                elevation: 4,
-                                child: ConstrainedBox(
-                                  constraints: BoxConstraints(
-                                    maxHeight: maxHeight,
-                                    maxWidth: 319,
-                                  ),
-                                  child: _allPeersLoader.peers.isEmpty &&
-                                          !_allPeersLoader.isPeersLoaded
-                                      ? Container(
-                                          height: 80,
-                                          child: Center(
-                                            child: CircularProgressIndicator(
-                                              strokeWidth: 2,
-                                            ),
-                                          ))
-                                      : Padding(
-                                          padding:
-                                              const EdgeInsets.only(top: 5),
-                                          child: ListView(
-                                            children: options
-                                                .map((peer) =>
-                                                    AutocompletePeerTile(
-                                                        onSelect: () =>
-                                                            onSelected(peer),
-                                                        peer: peer))
-                                                .toList(),
-                                          ),
-                                        ),
-                                ),
-                              ))),
+                        ),
+                      ),
                     );
                   },
                 )),
@@ -475,20 +513,23 @@ class _ConnectionPageState extends State<ConnectionPage>
             ),
             Padding(
               padding: const EdgeInsets.only(top: 13.0),
-              child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+              child: Row(mainAxisAlignment: MainAxisAlignment.start, children: [
                 SizedBox(
-                  height: 28.0,
-                  child: ElevatedButton(
+                  height: 40.0,
+                  child: ElevatedButton.icon(
                     onPressed: () {
                       onConnect();
                     },
-                    child: Text(translate("Connect")),
+                    style: ElevatedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 24)),
+                    icon: const Icon(Icons.cast_connected_rounded, size: 18),
+                    label: Text(translate("Connect")),
                   ),
                 ),
                 const SizedBox(width: 8),
                 Container(
-                  height: 28.0,
-                  width: 28.0,
+                  height: 40.0,
+                  width: 40.0,
                   decoration: BoxDecoration(
                     border: Border.all(color: Theme.of(context).dividerColor),
                     borderRadius: BorderRadius.circular(8),
@@ -501,9 +542,9 @@ class _ConnectionPageState extends State<ConnectionPage>
                               child: _menuOpen.value
                                   ? Transform.rotate(
                                       angle: pi,
-                                      child: Icon(IconFont.more, size: 14),
+                                      child: const MaliIcon.glyph(Icons.expand_more_rounded, size: 22),
                                     )
-                                  : Icon(IconFont.more, size: 14),
+                                  : const MaliIcon.glyph(Icons.expand_more_rounded, size: 22),
                               onTapDown: (e) {
                                 offset = e.globalPosition;
                               },
@@ -575,10 +616,8 @@ class _ConnectionPageState extends State<ConnectionPage>
               ]),
             ),
           ],
-        ),
       ),
     );
-    return Container(
-        constraints: const BoxConstraints(maxWidth: 600), child: w);
+    return w;
   }
 }

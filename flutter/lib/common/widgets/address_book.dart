@@ -340,7 +340,19 @@ class _AddressBookState extends State<AddressBook> {
             showActionMenu: editPermission);
       }
 
-      gridView(bool isPortrait) => DynamicGridView.builder(
+      gridView(bool isPortrait) => isRtlAppLocale()
+          ? SingleChildScrollView(
+              child: SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  textDirection: TextDirection.rtl,
+                  spacing: 4,
+                  runSpacing: 4,
+                  children: [for (final e in tags) tagBuilder(e)],
+                ),
+              ),
+            )
+          : DynamicGridView.builder(
           shrinkWrap: isPortrait,
           gridDelegate: SliverGridDelegateWithWrapping(),
           itemCount: tags.length,
@@ -358,7 +370,7 @@ class _AddressBookState extends State<AddressBook> {
   Widget _buildPeersViews() {
     return Expanded(
       child: Align(
-          alignment: Alignment.topLeft,
+          alignment: AlignmentDirectional.topStart,
           child: AddressBookPeersView(
             menuPadding: widget.menuPadding,
           )),
