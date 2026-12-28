@@ -106,6 +106,8 @@ jobs:
           try {
             & "$env:FLUTTER_ROOT\bin\flutter.bat" build bundle --debug --target-platform windows-x64 --no-tree-shake-icons
             if ($LASTEXITCODE -ne 0) { throw "Dart compilation failed" }
+            # Drop debug bundle output so it never reaches the release package.
+            if (Test-Path .\build) { Remove-Item -Recurse -Force .\build }
           } finally {
             Pop-Location
           }
@@ -215,6 +217,8 @@ jobs:
           try {
             & "$env:FLUTTER_ROOT\bin\flutter.bat" build bundle --debug --target-platform windows-x64 --no-tree-shake-icons
             if ($LASTEXITCODE -ne 0) { throw "Dart compilation failed" }
+            # Drop debug bundle output so it never reaches the release package.
+            if (Test-Path .\build) { Remove-Item -Recurse -Force .\build }
           } finally {
             Pop-Location
           }
