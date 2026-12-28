@@ -56,18 +56,6 @@ class _OnlineStatusWidgetState extends State<OnlineStatusWidget> {
   @override
   Widget build(BuildContext context) {
     final isIncomingOnly = bind.isIncomingOnly();
-    startServiceWidget() => Offstage(
-          offstage: !_svcStopped.value,
-          child: InkWell(
-                  onTap: () async {
-                    await start_service(true);
-                  },
-                  child: Text(translate("Start service"),
-                      style: TextStyle(
-                          decoration: TextDecoration.underline, fontSize: em)))
-              .marginOnly(left: em),
-        );
-
     basicWidget() => Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
@@ -88,33 +76,25 @@ class _OnlineStatusWidgetState extends State<OnlineStatusWidget> {
               width: isIncomingOnly ? 226 : null,
               child: _buildConnStatusMsg(),
             ),
-            // stop
-            if (!isIncomingOnly) startServiceWidget(),
           ],
         );
 
-    return Container(
-      height: height,
-      child: Obx(() => isIncomingOnly
-          ? Column(
-              children: [
-                basicWidget(),
-                Align(
-                        child: startServiceWidget(),
-                        alignment: Alignment.centerLeft)
-                    .marginOnly(top: 2.0, left: 22.0),
-              ],
-            )
-          : basicWidget()),
-    ).paddingOnly(right: isIncomingOnly ? 8 : 0);
+    return Obx(() {
+      if (_svcStopped.value) {
+        widget.onSvcStatusChanged?.call();
+        return SizedBox(height: isIncomingOnly ? 0 : 8);
+      }
+      return Container(
+        height: height,
+        child: basicWidget(),
+      ).paddingOnly(right: isIncomingOnly ? 8 : 0);
+    });
   }
 
   _buildConnStatusMsg() {
     widget.onSvcStatusChanged?.call();
     return Text(
-      _svcStopped.value
-          ? translate("Service is not running")
-          : stateGlobal.svcStatus.value == SvcStatus.connecting
+      stateGlobal.svcStatus.value == SvcStatus.connecting
               ? translate("connecting_status")
               : stateGlobal.svcStatus.value == SvcStatus.notReady
                   ? translate("not_ready_status")
@@ -277,17 +257,26 @@ class _ConnectionPageState extends State<ConnectionPage>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(children: [
-                    const MaliIcon('apps', size: 22),
-                    const SizedBox(width: 8),
-                    Text('دستگاه‌ها',
-                        style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                            color: Theme.of(context).textTheme.titleLarge?.color)),
-                  ]),
-                  const SizedBox(height: 10),
-                  Expanded(child: PeerTabPage()),
+                  Expanded(
+                    child: PeerTabPage(
+                      header: Row(children: [
+                        const MaliIcon('apps', size: 22),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text('دستگاه‌ها',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  color: Theme.of(context)
+                                      .textTheme
+                                      .titleLarge
+                                      ?.color)),
+                        ),
+                      ]),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -537,7 +526,6 @@ class _ConnectionPageState extends State<ConnectionPage>
                   child: Center(
                     child: StatefulBuilder(
                       builder: (context, setState) {
-                        var offset = Offset(0, 0);
                         return Obx(() => InkWell(
                               child: _menuOpen.value
                                   ? Transform.rotate(
@@ -545,17 +533,14 @@ class _ConnectionPageState extends State<ConnectionPage>
                                       child: const MaliIcon.glyph(Icons.expand_more_rounded, size: 22),
                                     )
                                   : const MaliIcon.glyph(Icons.expand_more_rounded, size: 22),
-                              onTapDown: (e) {
-                                offset = e.globalPosition;
-                              },
                               onTap: () async {
                                 _menuOpen.value = true;
-                                final x = offset.dx;
-                                final y = offset.dy;
                                 await mod_menu
                                     .showMenu(
                                   context: context,
-                                  position: RelativeRect.fromLTRB(x, y, x, y),
+                                  position: maliMenuBelow(context),
+                                  anchored: true,
+                                  textDirection: maliMenuDirection(context),
                                   items: [
                                     (
                                       'Transfer file',

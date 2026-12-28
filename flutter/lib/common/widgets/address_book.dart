@@ -13,13 +13,13 @@ import 'package:flutter_hbb/desktop/widgets/popup_menu.dart';
 import 'package:flutter_hbb/models/ab_model.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:flutter_hbb/models/state_model.dart';
-import 'package:url_launcher/url_launcher_string.dart';
 import '../../desktop/widgets/material_mod_popup_menu.dart' as mod_menu;
 import 'package:get/get.dart';
 import 'package:flex_color_picker/flex_color_picker.dart';
 
 import '../../common.dart';
 import 'dialog.dart';
+import 'malidesk_brand.dart';
 import 'login.dart';
 
 final hideAbTagsPanel = false.obs;
@@ -303,14 +303,13 @@ class _AddressBookState extends State<AddressBook> {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(translate('Tags')),
-        Listener(
-            onPointerDown: (e) {
-              final x = e.position.dx;
-              final y = e.position.dy;
-              menuPos = RelativeRect.fromLTRB(x, y, x, y);
-            },
-            onPointerUp: (_) => _showMenu(menuPos),
-            child: build_more(context, invert: true)),
+        Builder(
+            builder: (anchor) => Listener(
+                onPointerUp: (_) {
+                  menuPos = maliMenuBelow(anchor);
+                  _showMenu(menuPos);
+                },
+                child: build_more(anchor, invert: true))),
       ],
     );
   }
@@ -442,20 +441,13 @@ class _AddressBookState extends State<AddressBook> {
         sortMenuItem(), // It's already sorted after pulling down
       if (canWrite) syncMenuItem(),
       filterMenuItem(),
-      if (!gFFI.abModel.legacyMode.value && canWrite)
-        MenuEntryDivider<String>(),
-      if (!gFFI.abModel.legacyMode.value && canWrite)
-        getEntry(translate("ab_web_console_tip"), () async {
-          final url = await bind.mainGetApiServer();
-          if (await canLaunchUrlString(url)) {
-            launchUrlString(url);
-          }
-        }),
     ];
 
     mod_menu.showMenu(
       context: context,
       position: pos,
+      anchored: true,
+      textDirection: maliMenuDirection(context),
       items: items
           .map((e) => e.build(
               context,
@@ -780,9 +772,7 @@ class AddressBookTag extends StatelessWidget {
     var pos = RelativeRect.fill;
 
     void setPosition(TapDownDetails e) {
-      final x = e.globalPosition.dx;
-      final y = e.globalPosition.dy;
-      pos = RelativeRect.fromLTRB(x, y, x, y);
+      pos = maliMenuAt(context, e.globalPosition);
     }
 
     const double radius = 8;
@@ -885,6 +875,8 @@ class AddressBookTag extends StatelessWidget {
     mod_menu.showMenu(
       context: context,
       position: pos,
+      anchored: true,
+      textDirection: maliMenuDirection(context),
       items: items
           .map((e) => e.build(
               context,

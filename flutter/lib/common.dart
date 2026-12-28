@@ -22,7 +22,6 @@ import 'package:get/get.dart';
 import 'package:get/get_rx/src/rx_workers/utils/debouncer.dart';
 import 'package:provider/provider.dart';
 import 'package:uni_links/uni_links.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:uuid/uuid.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:window_manager/window_manager.dart';
@@ -582,6 +581,8 @@ class MyTheme {
     return themeModeFromString(bind.mainGetLocalOption(key: kCommConfKeyTheme));
   }
 
+  static void Function()? onThemeChanged;
+
   static Future<void> changeDarkMode(ThemeMode mode) async {
     Get.changeThemeMode(mode);
     if (desktopType == DesktopType.main || isAndroid || isIOS || isWeb) {
@@ -592,6 +593,7 @@ class MyTheme {
         await bind.mainSetLocalOption(
             key: kCommConfKeyTheme, value: mode.toShortString());
       }
+      onThemeChanged?.call();
       if (!isWeb) await bind.mainChangeTheme(dark: mode.toShortString());
       // Synchronize the window theme of the system.
       updateSystemWindowTheme();
@@ -1178,47 +1180,7 @@ class CustomAlertDialog extends StatelessWidget {
 }
 
 Widget createDialogContent(String text) {
-  final RegExp linkRegExp = RegExp(r'(https?://[^\s]+)');
-  bool hasLink = linkRegExp.hasMatch(text);
-
-  // Early return: no link, use default theme color
-  if (!hasLink) {
-    return SelectableText(text, style: const TextStyle(fontSize: 15));
-  }
-
-  final List<TextSpan> spans = [];
-  int start = 0;
-
-  linkRegExp.allMatches(text).forEach((match) {
-    if (match.start > start) {
-      spans.add(TextSpan(text: text.substring(start, match.start)));
-    }
-    spans.add(TextSpan(
-      text: match.group(0) ?? '',
-      style: const TextStyle(
-        color: Colors.blue,
-        decoration: TextDecoration.underline,
-      ),
-      recognizer: TapGestureRecognizer()
-        ..onTap = () {
-          String linkText = match.group(0) ?? '';
-          linkText = linkText.replaceAll(RegExp(r'[.,;!?]+$'), '');
-          launchUrl(Uri.parse(linkText));
-        },
-    ));
-    start = match.end;
-  });
-
-  if (start < text.length) {
-    spans.add(TextSpan(text: text.substring(start)));
-  }
-
-  return SelectableText.rich(
-    TextSpan(
-      style: const TextStyle(fontSize: 15),
-      children: spans,
-    ),
-  );
+  return SelectableText(text, style: const TextStyle(fontSize: 15));
 }
 
 void msgBox(SessionID sessionId, String type, String title, String text,
@@ -1289,11 +1251,6 @@ void msgBox(SessionID sessionId, String type, String title, String text,
     dialogManager.dismissAll();
   }
 
-  jumplink() {
-    if (link.startsWith('http')) {
-      launchUrl(Uri.parse(link));
-    }
-  }
 
   if (type != "connecting" && type != "success" && !type.contains("nook")) {
     hasOk = true;
@@ -1341,9 +1298,6 @@ void msgBox(SessionID sessionId, String type, String title, String text,
               : null,
         ));
     buttons.insert(0, button);
-  }
-  if (link.isNotEmpty) {
-    buttons.insert(0, dialogButton('JumpLink', onPressed: jumplink));
   }
   dialogManager.show(
     (setState, close, context) => CustomAlertDialog(

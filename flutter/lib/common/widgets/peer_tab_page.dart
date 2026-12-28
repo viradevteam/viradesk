@@ -27,7 +27,8 @@ import 'malidesk_brand.dart';
 import '../../models/platform_model.dart';
 
 class PeerTabPage extends StatefulWidget {
-  const PeerTabPage({Key? key}) : super(key: key);
+  final Widget? header;
+  const PeerTabPage({Key? key, this.header}) : super(key: key);
   @override
   State<PeerTabPage> createState() => _PeerTabPageState();
 }
@@ -104,6 +105,29 @@ class _PeerTabPageState extends State<PeerTabPage>
     final model = Provider.of<PeerTabModel>(context);
     Widget selectionWrap(Widget widget) {
       return model.multiSelectionMode ? createMultiSelectionBar(model) : widget;
+    }
+
+    if (isDesktop && widget.header != null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            height: 36,
+            child: selectionWrap(Row(
+              children: [
+                Expanded(child: widget.header!),
+                ..._landscapeRightActions(context),
+              ],
+            )),
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 34,
+            child: visibleContextMenuListener(_createLabeledSwitchBar(context)),
+          ),
+          _createPeersView(),
+        ],
+      );
     }
 
     return Column(
@@ -194,20 +218,149 @@ class _PeerTabPageState extends State<PeerTabPage>
         }).toList());
   }
 
-  Widget _maliPeerTabIcon(int t) {
+  Widget _createLabeledSwitchBar(BuildContext context) {
+    final model = Provider.of<PeerTabModel>(context);
+    final tabs = model.visibleEnabledOrderedIndexs;
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final ink = theme.textTheme.titleLarge?.color ??
+        (dark ? Colors.white : Colors.black87);
+    final direction = Directionality.of(context);
+    const iconSize = 17.0;
+    const iconBox = iconSize + 4;
+    const gap = 5.0;
+    const padX = 7.0;
+    const marginX = 2.0;
+    const chrome = iconBox + gap + padX * 2 + marginX * 2 + 2;
+
+    TextStyle labelStyle(double size, bool selected) => TextStyle(
+          inherit: false,
+          textBaseline: TextBaseline.alphabetic,
+          fontFamily: 'Vazirmatn',
+          fontSize: size,
+          height: 1.3,
+          fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+          color: selected
+              ? (dark ? const Color(0xFF7CE8D0) : maliTeal)
+              : ink.withOpacity(.78),
+        );
+
+    double measure(String text, double size) {
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: labelStyle(size, true)),
+        textDirection: direction,
+        maxLines: 1,
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout();
+      final width = painter.width;
+      painter.dispose();
+      return width.ceilToDouble() + 2;
+    }
+
+    return LayoutBuilder(builder: (context, constraints) {
+      final available = constraints.maxWidth;
+      var fontSize = 11.5;
+      var widths = [for (final t in tabs) measure(model.tabTooltip(t), fontSize)];
+      double total() =>
+          widths.fold<double>(0, (sum, w) => sum + w) + chrome * tabs.length;
+      while (total() > available && fontSize > 9.5) {
+        fontSize -= .5;
+        widths = [for (final t in tabs) measure(model.tabTooltip(t), fontSize)];
+      }
+      final overflow = total() - available;
+      if (overflow > 0 && widths.isNotEmpty) {
+        final labelTotal = widths.fold<double>(0, (sum, w) => sum + w);
+        final room = (available - chrome * tabs.length).clamp(0.0, labelTotal);
+        final scale = labelTotal <= 0 ? 1.0 : room / labelTotal;
+        widths = [for (final w in widths) (w * scale).floorToDouble()];
+      }
+
+      return ReorderableListView(
+        padding: EdgeInsets.zero,
+        buildDefaultDragHandles: false,
+        onReorder: model.reorder,
+        scrollDirection: Axis.horizontal,
+        physics: const NeverScrollableScrollPhysics(),
+        children: [
+          for (var i = 0; i < tabs.length; i++)
+            ReorderableDragStartListener(
+              key: ValueKey(tabs[i]),
+              index: i,
+              child: Builder(builder: (context) {
+                final t = tabs[i];
+                final selected = model.currentTab == t;
+                return Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: marginX),
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(9),
+                      onTap: isOptionFixed(kOptionPeerTabIndex)
+                          ? null
+                          : () async {
+                              await handleTabSelection(t);
+                              await bind.setLocalFlutterOption(
+                                  k: kOptionPeerTabIndex, v: t.toString());
+                            },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: padX),
+                        decoration: BoxDecoration(
+                          color: selected
+                              ? maliTeal.withOpacity(dark ? .22 : .10)
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(9),
+                          border: Border.all(
+                              color: selected
+                                  ? maliTeal.withOpacity(dark ? .5 : .22)
+                                  : Colors.transparent),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            SizedBox(
+                              width: iconBox,
+                              child: Center(
+                                  child: _maliPeerTabIcon(t, size: iconSize)),
+                            ),
+                            const SizedBox(width: gap),
+                            SizedBox(
+                              width: widths[i],
+                              child: Text(
+                                model.tabTooltip(t),
+                                maxLines: 1,
+                                softWrap: false,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.start,
+                                style: labelStyle(fontSize, selected),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              }),
+            ),
+        ],
+      );
+    });
+  }
+
+  Widget _maliPeerTabIcon(int t, {double size = 23}) {
     switch (t) {
       case 0:
-        return const MaliIcon.glyph(Icons.history_rounded, size: 23);
+        return MaliIcon.glyph(Icons.history_rounded, size: size);
       case 1:
-        return const MaliIcon.glyph(Icons.star_rounded, size: 23);
+        return MaliIcon.glyph(Icons.star_rounded, size: size);
       case 2:
-        return const MaliIcon.glyph(Icons.explore_rounded, size: 23);
+        return MaliIcon.glyph(Icons.explore_rounded, size: size);
       case 3:
-        return const MaliIcon('users', size: 23);
+        return MaliIcon('users', size: size);
       case 4:
-        return const MaliIcon('folder', size: 23);
+        return MaliIcon('folder', size: size);
       default:
-        return const MaliIcon('apps', size: 23);
+        return MaliIcon('apps', size: size);
     }
   }
 
@@ -325,9 +478,7 @@ class _PeerTabPageState extends State<PeerTabPage>
     if (!(isDesktop || isWebDesktop)) {
       return GestureDetector(
         onLongPressDown: (e) {
-          final x = e.globalPosition.dx;
-          final y = e.globalPosition.dy;
-          mobileTabContextMenuPos = RelativeRect.fromLTRB(x, y, x, y);
+          mobileTabContextMenuPos = maliMenuAt(context, e.globalPosition);
         },
         onLongPressUp: () {
           mobileShowTabVisibilityMenu();
@@ -884,9 +1035,7 @@ class _PeerViewDropdownState extends State<PeerViewDropdown> {
                     size: 18,
                   ),
         onTapDown: (details) {
-          final x = details.globalPosition.dx;
-          final y = details.globalPosition.dy;
-          menuPos = RelativeRect.fromLTRB(x, y, x, y);
+          menuPos = maliMenuBelow(context);
         },
         onTap: () => showMenu(
               context: context,
@@ -962,9 +1111,7 @@ class _PeerSortDropdownState extends State<PeerSortDropdown> {
               size: 18,
             ),
       onTapDown: (details) {
-        final x = details.globalPosition.dx;
-        final y = details.globalPosition.dy;
-        menuPos = RelativeRect.fromLTRB(x, y, x, y);
+        menuPos = maliMenuBelow(context);
       },
       onTap: () => showMenu(
         context: context,

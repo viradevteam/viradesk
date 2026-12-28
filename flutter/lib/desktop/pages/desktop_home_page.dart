@@ -505,26 +505,19 @@ class _DesktopHomePageState extends State<DesktopHomePage>
         !isCardClosed &&
         bind.mainUriPrefixSync().contains('rustdesk')) {
       final isToUpdate = (isWindows || isMacOS) && bind.mainIsInstalled();
-      String btnText = isToUpdate ? 'Update' : 'Download';
-      GestureTapCallback onPressed = () async {
-        final Uri url = Uri.parse('https://rustdesk.com/download');
-        await launchUrl(url);
-      };
+      String btnText = 'Update';
+      GestureTapCallback onPressed;
       if (isToUpdate) {
         onPressed = () {
           handleUpdate(updateUrl);
         };
+        return buildInstallCard(
+            "Status",
+            "${translate("new-version-of-{${bind.mainGetAppNameSync()}}-tip")} (${bind.mainGetNewVersion()}).",
+            btnText,
+            onPressed,
+            closeButton: true);
       }
-      return buildInstallCard(
-          "Status",
-          "${translate("new-version-of-{${bind.mainGetAppNameSync()}}-tip")} (${bind.mainGetNewVersion()}).",
-          btnText,
-          onPressed,
-          closeButton: true,
-          help: isToUpdate ? 'Changelog' : null,
-          link: isToUpdate
-              ? 'https://github.com/rustdesk/rustdesk/releases/tag/${bind.mainGetNewVersion()}'
-              : null);
     }
     if (systemError.isNotEmpty) {
       return buildInstallCard("", systemError, "", () {});
@@ -739,22 +732,6 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                                     )
                                   ])
                             ]
-                          : <Widget>[]) +
-                      (help != null
-                          ? <Widget>[
-                              Center(
-                                  child: InkWell(
-                                      onTap: () async =>
-                                          await launchUrl(Uri.parse(link!)),
-                                      child: Text(
-                                        translate(help),
-                                        style: TextStyle(
-                                            decoration:
-                                                TextDecoration.underline,
-                                            color: Colors.white,
-                                            fontSize: 12),
-                                      )).marginOnly(top: 6)),
-                            ]
                           : <Widget>[]))),
         ),
         if (closeButton != null && closeButton == true)
@@ -774,10 +751,30 @@ class _DesktopHomePageState extends State<DesktopHomePage>
     );
   }
 
+  void _publishHostTheme() {
+    if (!isWindows) return;
+    final path = Platform.environment['MALIDESK_THEME_FILE'];
+    if (path == null || path.isEmpty) return;
+    try {
+      final value = jsonEncode({
+        'mode': MyTheme.getThemeModePreference().toShortString(),
+        'effective': MyTheme.currentThemeMode().toShortString(),
+      });
+      final file = File(path);
+      if (file.existsSync() && file.readAsStringSync() == value) return;
+      file.writeAsStringSync(value, flush: true);
+    } catch (e) {
+      debugPrint('host theme sync failed: $e');
+    }
+  }
+
   @override
   void initState() {
     super.initState();
+    MyTheme.onThemeChanged = _publishHostTheme;
+    _publishHostTheme();
     _updateTimer = periodic_immediate(const Duration(seconds: 1), () async {
+      _publishHostTheme();
       await gFFI.serverModel.fetchID();
       final error = await bind.mainGetError();
       if (systemError != error) {

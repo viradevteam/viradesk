@@ -2,6 +2,11 @@ name: ViraDesk Windows x64
 
 on:
   workflow_dispatch:
+    inputs:
+      reuse_run_id:
+        description: "Optional previous successful run id. Rebuilds only Flutter and reuses its native libraries."
+        required: false
+        default: ""
 
 env:
   SCITER_RUST_VERSION: "1.75"
@@ -14,9 +19,11 @@ env:
 
 jobs:
   generate-bridge:
+    if: ${{ inputs.reuse_run_id == '' }}
     uses: ./.github/workflows/bridge.yml
 
   build-topmost:
+    if: ${{ inputs.reuse_run_id == '' }}
     uses: ./.github/workflows/third-party-RustDeskTempTopMostWindow.yml
     with:
       upload-artifact: true
@@ -24,6 +31,114 @@ jobs:
       configuration: Release
       platform: x64
       target_version: Windows10
+
+  build-flutter-only:
+    if: ${{ inputs.reuse_run_id != '' }}
+    runs-on: windows-2022
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+
+      - name: Restore bridge files
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: bridge-artifact
+          path: ./
+          run-id: ${{ inputs.reuse_run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Restore previous native build
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: ViraDesk-windows-x64
+          path: ./prev
+          run-id: ${{ inputs.reuse_run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Install Flutter ${{ env.FLUTTER_VERSION }} + custom engine
+        shell: pwsh
+        run: |
+          $ver = $env:FLUTTER_VERSION
+          if (-not $ver) { throw "FLUTTER_VERSION missing" }
+          $root = "C:\flutter"
+          $zip = Join-Path $env:RUNNER_TEMP "flutter_windows_$ver-stable.zip"
+          $url = "https://storage.googleapis.com/flutter_infra_release/releases/stable/windows/flutter_windows_$ver-stable.zip"
+          Write-Host "Downloading $url"
+          Invoke-WebRequest -Uri $url -OutFile $zip
+          if (Test-Path $root) { Remove-Item $root -Recurse -Force }
+          New-Item -ItemType Directory -Force -Path (Split-Path $root) | Out-Null
+          Expand-Archive -Path $zip -DestinationPath "C:\" -Force
+          # Archive root folder is "flutter"
+          if (-not (Test-Path (Join-Path $root 'bin\flutter.bat'))) {
+            throw "Flutter extract failed; missing $root\bin\flutter.bat"
+          }
+          $flutterBin = Join-Path $root 'bin'
+          $flutter = Join-Path $flutterBin 'flutter.bat'
+          Add-Content -Path $env:GITHUB_PATH -Value $flutterBin
+          "FLUTTER_ROOT=$root" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "PUB_CACHE=$root\.pub-cache" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          $env:FLUTTER_ROOT = $root
+          $env:Path = "$flutterBin;$env:Path"
+          & $flutter config --no-analytics
+          & $flutter doctor -v
+          & $flutter precache --windows
+          Invoke-WebRequest -Uri https://github.com/rustdesk/engine/releases/download/main/windows-x64-release.zip -OutFile windows-x64-release.zip
+          Expand-Archive -Path windows-x64-release.zip -DestinationPath windows-x64-release -Force
+          $dest = Join-Path $root 'bin\cache\artifacts\engine\windows-x64-release'
+          New-Item -ItemType Directory -Force -Path $dest | Out-Null
+          Copy-Item -Force -Path (Join-Path (Resolve-Path 'windows-x64-release') '*') -Destination $dest
+          # Patch dropdown menu filter (best-effort)
+          $patch = Join-Path $pwd '.github\patches\flutter_3.24.4_dropdown_menu_enableFilter.diff'
+          if (Test-Path $patch) {
+            Copy-Item $patch (Join-Path $root 'flutter_3.24.4_dropdown_menu_enableFilter.diff') -Force
+            Push-Location $root
+            try { git apply --ignore-whitespace 'flutter_3.24.4_dropdown_menu_enableFilter.diff' } catch { Write-Host "patch skipped: $_" }
+            Pop-Location
+          }
+
+      - name: Check Dart compilation
+        shell: pwsh
+        run: |
+          Push-Location flutter
+          try {
+            & "$env:FLUTTER_ROOT\bin\flutter.bat" build bundle --release --target-platform windows-x64 --no-tree-shake-icons
+            if ($LASTEXITCODE -ne 0) { throw "Dart compilation failed" }
+          } finally {
+            Pop-Location
+          }
+
+      - name: Build Flutter
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path .\target\release | Out-Null
+          Copy-Item -Force .\prev\librustdesk.dll .\target\release\librustdesk.dll
+          Push-Location flutter
+          try {
+            & "$env:FLUTTER_ROOT\bin\flutter.bat" build windows --release
+            if ($LASTEXITCODE -ne 0) { throw "Flutter build failed" }
+          } finally {
+            Pop-Location
+          }
+          $out = '.\flutter\build\windows\x64\runner\Release'
+          $newEngine = (Get-FileHash "$out\flutter_windows.dll").Hash
+          $oldEngine = (Get-FileHash .\prev\flutter_windows.dll).Hash
+          if ($newEngine -ne $oldEngine) { throw "Flutter engine changed; run a full build" }
+          New-Item -ItemType Directory -Force -Path .\dist | Out-Null
+          Copy-Item -Recurse -Force .\prev\* .\dist\
+          Remove-Item -Recurse -Force .\dist\data
+          Copy-Item -Recurse -Force "$out\data" .\dist\data
+          if (-not (Test-Path .\dist\data\app.so)) { throw "app.so missing" }
+          Compress-Archive -Path .\dist\* -DestinationPath .\ViraDesk.zip -Force
+
+      - name: Upload ViraDesk portable zip
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: ViraDesk-zip
+          path: ViraDesk.zip
+          if-no-files-found: error
 
   build-windows:
     needs: [generate-bridge, build-topmost]
@@ -90,6 +205,17 @@ jobs:
             Copy-Item $patch (Join-Path $root 'flutter_3.24.4_dropdown_menu_enableFilter.diff') -Force
             Push-Location $root
             try { git apply --ignore-whitespace 'flutter_3.24.4_dropdown_menu_enableFilter.diff' } catch { Write-Host "patch skipped: $_" }
+            Pop-Location
+          }
+
+      - name: Check Dart compilation
+        shell: pwsh
+        run: |
+          Push-Location flutter
+          try {
+            & "$env:FLUTTER_ROOT\bin\flutter.bat" build bundle --release --target-platform windows-x64 --no-tree-shake-icons
+            if ($LASTEXITCODE -ne 0) { throw "Dart compilation failed" }
+          } finally {
             Pop-Location
           }
 

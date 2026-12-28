@@ -107,6 +107,38 @@ Widget maliTheme(BuildContext context, Widget child) {
   );
 }
 
+RenderBox? _maliOverlay(BuildContext context) {
+  final overlay = Navigator.of(context).overlay?.context.findRenderObject();
+  return overlay is RenderBox && overlay.hasSize ? overlay : null;
+}
+
+/// Overlay-relative popup position for a global pointer location.
+RelativeRect maliMenuAt(BuildContext context, Offset global) {
+  final overlay = _maliOverlay(context);
+  if (overlay == null) {
+    final size = MediaQuery.of(context).size;
+    return RelativeRect.fromRect(global & Size.zero, Offset.zero & size);
+  }
+  return RelativeRect.fromRect(overlay.globalToLocal(global) & Size.zero,
+      Offset.zero & overlay.size);
+}
+
+/// Overlay-relative popup position just below the widget of [anchor].
+RelativeRect maliMenuBelow(BuildContext anchor) {
+  final box = anchor.findRenderObject();
+  final overlay = _maliOverlay(anchor);
+  if (box is! RenderBox || !box.hasSize || overlay == null) {
+    return maliMenuAt(anchor, Offset.zero);
+  }
+  final topLeft = box.localToGlobal(Offset.zero, ancestor: overlay);
+  final rect = Rect.fromLTWH(
+      topLeft.dx, topLeft.dy + box.size.height + 2, box.size.width, 0);
+  return RelativeRect.fromRect(rect, Offset.zero & overlay.size);
+}
+
+TextDirection maliMenuDirection(BuildContext context) =>
+    isRtlAppLocale() ? TextDirection.rtl : Directionality.of(context);
+
 BoxDecoration maliCard(BuildContext context, {Color? color}) {
   final dark = Theme.of(context).brightness == Brightness.dark;
   return BoxDecoration(

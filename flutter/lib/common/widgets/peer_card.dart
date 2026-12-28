@@ -490,9 +490,7 @@ class _PeerCardState extends State<_PeerCard>
           child: const Padding(
               padding: EdgeInsets.all(12), child: Icon(Icons.more_vert)),
           onTapDown: (e) {
-            final x = e.globalPosition.dx;
-            final y = e.globalPosition.dy;
-            _menuPos = RelativeRect.fromLTRB(x, y, x, y);
+            _menuPos = maliMenuAt(context, e.globalPosition);
           },
           onTap: () {
             _showPeerMenu(peer.id);
@@ -526,14 +524,13 @@ class _PeerCardState extends State<_PeerCard>
     }
   }
 
-  Widget _actionMore(Peer peer) => Listener(
-      onPointerDown: (e) {
-        final x = e.position.dx;
-        final y = e.position.dy;
-        _menuPos = RelativeRect.fromLTRB(x, y, x, y);
-      },
-      onPointerUp: (_) => _showPeerMenu(peer.id),
-      child: build_more(context));
+  Widget _actionMore(Peer peer) => Builder(
+      builder: (anchor) => Listener(
+          onPointerUp: (_) {
+            _menuPos = maliMenuBelow(anchor);
+            _showPeerMenu(peer.id);
+          },
+          child: build_more(anchor)));
 
   bool _shouldBuildPasswordIcon(Peer peer) {
     if (gFFI.peerTabModel.currentTab != PeerTabIndex.ab.index) return false;
@@ -544,11 +541,16 @@ class _PeerCardState extends State<_PeerCard>
   /// Show the peer menu and handle user's choice.
   /// User might remove the peer or send a file to the peer.
   void _showPeerMenu(String id) async {
+    final direction = maliMenuDirection(context);
+    final items = await super.widget.popupMenuEntryBuilder(context);
+    if (!mounted || items.isEmpty) return;
     await mod_menu.showMenu(
       context: context,
       position: _menuPos,
-      items: await super.widget.popupMenuEntryBuilder(context),
+      items: items,
       elevation: 8,
+      anchored: true,
+      textDirection: direction,
     );
   }
 

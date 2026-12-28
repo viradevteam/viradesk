@@ -656,8 +656,11 @@ class _PopupMenuRouteLayout extends SingleChildLayoutDelegate {
     this.selectedItemIndex,
     this.textDirection,
     this.padding,
-    this.avoidBounds,
-  );
+    this.avoidBounds, {
+    this.anchored = false,
+  });
+
+  final bool anchored;
 
   // Rectangle of underlying button, relative to the overlay's dimensions.
   final RelativeRect position;
@@ -727,6 +730,17 @@ class _PopupMenuRouteLayout extends SingleChildLayoutDelegate {
       case TextDirection.ltr:
         x = position.left;
         break;
+    }
+    if (anchored) {
+      final double growLeft = size.width - position.right - childSize.width;
+      final double growRight = position.left;
+      if (textDirection == TextDirection.rtl &&
+          growLeft < _kMenuScreenPadding) {
+        x = growRight;
+      } else if (textDirection == TextDirection.ltr &&
+          growRight + childSize.width > size.width - _kMenuScreenPadding) {
+        x = growLeft;
+      }
     }
     //}
     final Offset wantedPosition = Offset(x, y);
@@ -802,7 +816,12 @@ class _PopupMenuRoute<T> extends PopupRoute<T> {
     this.color,
     required this.capturedThemes,
     this.constraints,
+    this.anchored = false,
+    this.textDirection,
   }) : itemSizes = List<Size?>.filled(items.length, null);
+
+  final bool anchored;
+  final TextDirection? textDirection;
 
   final RelativeRect position;
   final List<PopupMenuEntry<T>> items;
@@ -857,6 +876,9 @@ class _PopupMenuRoute<T> extends PopupRoute<T> {
     if (this.menuWrapper != null) {
       menu = this.menuWrapper!(menu);
     }
+    if (textDirection != null) {
+      menu = Directionality(textDirection: textDirection!, child: menu);
+    }
     final MediaQueryData mediaQuery = MediaQuery.of(context);
     return MediaQuery.removePadding(
       context: context,
@@ -871,9 +893,10 @@ class _PopupMenuRoute<T> extends PopupRoute<T> {
               position,
               itemSizes,
               selectedItemIndex,
-              Directionality.of(context),
+              textDirection ?? Directionality.of(context),
               mediaQuery.padding,
               _avoidBounds(mediaQuery),
+              anchored: anchored,
             ),
             child: capturedThemes.wrap(menu),
           );
@@ -1051,6 +1074,8 @@ Future<T?> showMenu<T>({
   Color? color,
   bool useRootNavigator = false,
   BoxConstraints? constraints,
+  bool anchored = false,
+  TextDirection? textDirection,
 }) {
   assert(items.isNotEmpty);
   assert(debugCheckHasMaterialLocalizations(context));
@@ -1068,8 +1093,25 @@ Future<T?> showMenu<T>({
 
   final NavigatorState navigator =
       Navigator.of(context, rootNavigator: useRootNavigator);
+  // Callers that pass a pointer location as (x, y, x, y) need a real
+  // overlay-relative rect, otherwise RTL menus open on the mirrored side.
+  if (!anchored &&
+      position.left == position.right &&
+      position.top == position.bottom &&
+      position != RelativeRect.fill) {
+    final overlay = navigator.overlay?.context.findRenderObject();
+    if (overlay is RenderBox && overlay.hasSize) {
+      final point =
+          overlay.globalToLocal(Offset(position.left, position.top));
+      position = RelativeRect.fromRect(
+          point & Size.zero, Offset.zero & overlay.size);
+      anchored = true;
+    }
+  }
   return navigator.push(_PopupMenuRoute<T>(
     position: position,
+    anchored: anchored,
+    textDirection: textDirection,
     items: items,
     menuWrapper: menuWrapper,
     initialValue: initialValue,
