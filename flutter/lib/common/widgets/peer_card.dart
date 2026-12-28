@@ -697,7 +697,7 @@ abstract class BasePeerCard extends StatelessWidget {
               ),
               Expanded(
                   child: Align(
-                alignment: Alignment.centerRight,
+                alignment: AlignmentDirectional.centerEnd,
                 child: Transform.scale(
                     scale: 0.8,
                     child: IconButton(

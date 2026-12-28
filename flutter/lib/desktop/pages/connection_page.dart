@@ -435,61 +435,68 @@ class _ConnectionPageState extends State<ConnectionPage>
                   optionsViewBuilder: (BuildContext context,
                       AutocompleteOnSelected<Peer> onSelected,
                       Iterable<Peer> options) {
-                    options = _autocompleteOpts;
-                    double maxHeight = options.length * 50;
-                    if (options.length == 1) {
-                      maxHeight = 52;
-                    } else if (options.length == 3) {
-                      maxHeight = 146;
-                    } else if (options.length == 4) {
-                      maxHeight = 193;
-                    }
-                    maxHeight = maxHeight.clamp(0, 200);
-
-                    final field = _remoteFieldKey.currentContext?.findRenderObject();
+                    final peers = _autocompleteOpts
+                        .where((peer) => peer.id.isNotEmpty)
+                        .toList();
+                    final field =
+                        _remoteFieldKey.currentContext?.findRenderObject();
                     final fieldSize = field is RenderBox && field.hasSize
                         ? field.size
                         : const Size(320, 48);
                     final loading = _allPeersLoader.peers.isEmpty &&
                         !_allPeersLoader.isPeersLoaded;
-                    return CompositedTransformFollower(
-                      link: _remoteFieldLink,
-                      showWhenUnlinked: false,
-                      targetAnchor: Alignment.bottomLeft,
-                      followerAnchor: Alignment.topLeft,
-                      offset: const Offset(0, 4),
-                      child: SizedBox(
-                        width: fieldSize.width,
-                        child: maliTheme(
-                          this.context,
-                          Material(
-                            elevation: 6,
-                            color: Theme.of(this.context).brightness == Brightness.dark
-                                ? const Color(0xFF22272D)
-                                : Colors.white,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                              side: BorderSide(color: maliTeal.withOpacity(.2)),
-                            ),
-                            clipBehavior: Clip.antiAlias,
-                            child: ConstrainedBox(
-                              constraints: BoxConstraints(
-                                  maxHeight: loading ? 80 : maxHeight + 4),
+                    if (!loading && peers.isEmpty) {
+                      return const SizedBox.shrink();
+                    }
+                    final dark =
+                        Theme.of(this.context).brightness == Brightness.dark;
+                    final rtl = isRtlAppLocale();
+                    final width = min(fieldSize.width, 440.0);
+                    final height = loading
+                        ? 80.0
+                        : min(peers.length * kAutocompleteTileExtent + 12,
+                            kAutocompleteTileExtent * 5 + 12);
+                    // RawAutocomplete hands this view the whole overlay, so
+                    // loosen the constraints before sizing the list.
+                    return Align(
+                      alignment: Alignment.topLeft,
+                      child: CompositedTransformFollower(
+                        link: _remoteFieldLink,
+                        showWhenUnlinked: false,
+                        targetAnchor:
+                            rtl ? Alignment.bottomRight : Alignment.bottomLeft,
+                        followerAnchor:
+                            rtl ? Alignment.topRight : Alignment.topLeft,
+                        offset: const Offset(0, 6),
+                        child: SizedBox(
+                          width: width,
+                          height: height,
+                          child: maliTheme(
+                            this.context,
+                            Material(
+                              elevation: 8,
+                              color: dark
+                                  ? const Color(0xFF22272D)
+                                  : Colors.white,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                side: BorderSide(
+                                    color: maliTeal.withOpacity(.25)),
+                              ),
+                              clipBehavior: Clip.antiAlias,
                               child: loading
-                                  ? const SizedBox(
-                                      height: 80,
-                                      child: Center(
-                                          child: CircularProgressIndicator(
-                                              strokeWidth: 2)))
-                                  : ListView(
-                                      shrinkWrap: true,
-                                      padding: const EdgeInsets.only(top: 5),
-                                      children: options
-                                          .where((peer) => peer.id.isNotEmpty)
-                                          .map((peer) => AutocompletePeerTile(
-                                              onSelect: () => onSelected(peer),
-                                              peer: peer))
-                                          .toList(),
+                                  ? const Center(
+                                      child: CircularProgressIndicator(
+                                          strokeWidth: 2))
+                                  : ListView.builder(
+                                      padding: const EdgeInsets.all(6),
+                                      itemExtent: kAutocompleteTileExtent,
+                                      itemCount: peers.length,
+                                      itemBuilder: (_, i) =>
+                                          AutocompletePeerTile(
+                                              onSelect: () =>
+                                                  onSelected(peers[i]),
+                                              peer: peers[i]),
                                     ),
                             ),
                           ),
@@ -523,16 +530,17 @@ class _ConnectionPageState extends State<ConnectionPage>
                     border: Border.all(color: Theme.of(context).dividerColor),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: Center(
-                    child: StatefulBuilder(
+                  child: StatefulBuilder(
                       builder: (context, setState) {
                         return Obx(() => InkWell(
-                              child: _menuOpen.value
-                                  ? Transform.rotate(
-                                      angle: pi,
-                                      child: const MaliIcon.glyph(Icons.expand_more_rounded, size: 22),
-                                    )
-                                  : const MaliIcon.glyph(Icons.expand_more_rounded, size: 22),
+                              child: Center(
+                                child: Transform.rotate(
+                                  angle: _menuOpen.value ? pi : 0,
+                                  child: const MaliIcon.glyph(
+                                      Icons.expand_more_rounded,
+                                      size: 22),
+                                ),
+                              ),
                               onTap: () async {
                                 _menuOpen.value = true;
                                 await mod_menu
@@ -596,7 +604,6 @@ class _ConnectionPageState extends State<ConnectionPage>
                             ));
                       },
                     ),
-                  ),
                 ),
               ]),
             ),

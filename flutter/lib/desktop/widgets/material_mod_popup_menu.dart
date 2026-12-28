@@ -1366,12 +1366,16 @@ class PopupMenuButtonState<T> extends State<PopupMenuButton<T>> {
                 widget.offset;
         break;
       case PopupMenuPosition.overSide:
-        offset =
-            Offset(button.size.width - (widget.padding.horizontal / 2), 0.0) +
-                widget.offset;
+        final side = button.size.width - (widget.padding.horizontal / 2);
+        offset = Offset(
+                Directionality.of(context) == TextDirection.rtl ? -side : side,
+                0.0) +
+            widget.offset;
         break;
       case PopupMenuPosition.underSide:
-        offset = Offset(button.size.width - (widget.padding.horizontal / 2),
+        final side = button.size.width - (widget.padding.horizontal / 2);
+        offset = Offset(
+                Directionality.of(context) == TextDirection.rtl ? -side : side,
                 button.size.height - (widget.padding.vertical / 2)) +
             widget.offset;
         break;

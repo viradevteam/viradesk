@@ -1,3 +1,4 @@
+import 'package:flutter_hbb/common/widgets/malidesk_brand.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:math';
@@ -887,10 +888,8 @@ class _FileManagerViewState extends State<FileManagerView> {
                         highlightColor: Colors.transparent,
                         focusColor: Colors.transparent,
                         onTapDown: (e) {
-                          final x = e.globalPosition.dx;
-                          final y = e.globalPosition.dy;
                           uploadButtonTapPosition =
-                              RelativeRect.fromLTRB(x, y, x, y);
+                              maliMenuAt(context, e.globalPosition);
                         },
                         onTap: () async {
                           final value = await showMenu<bool>(

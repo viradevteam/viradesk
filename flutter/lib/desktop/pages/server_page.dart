@@ -1,3 +1,4 @@
+import 'package:flutter_hbb/common/widgets/malidesk_brand.dart';
 // original cm window in Sciter version.
 
 import 'dart:async';
@@ -912,9 +913,7 @@ class _CmControlPanel extends StatelessWidget {
                   }
 
                   String currentDevice = devicesInfo['current'] as String;
-                  final x = details.globalPosition.dx;
-                  final y = details.globalPosition.dy;
-                  final position = RelativeRect.fromLTRB(x, y, x, y);
+                  final position = maliMenuAt(context, details.globalPosition);
                   showMenu(
                     context: context,
                     position: position,

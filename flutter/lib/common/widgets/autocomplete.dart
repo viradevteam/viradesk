@@ -6,6 +6,7 @@ import 'package:flutter_hbb/common/formatter/id_formatter.dart';
 import '../../../models/platform_model.dart';
 import 'package:flutter_hbb/models/peer_model.dart';
 import 'package:flutter_hbb/common.dart';
+import 'package:flutter_hbb/consts.dart';
 import 'package:flutter_hbb/common/widgets/peer_card.dart';
 
 @visibleForTesting
@@ -273,6 +274,8 @@ class AllPeersLoader {
   }
 }
 
+const double kAutocompleteTileExtent = 54;
+
 class AutocompletePeerTile extends StatefulWidget {
   final VoidCallback onSelect;
   final Peer peer;
@@ -298,127 +301,130 @@ class AutocompletePeerTileState extends State<AutocompletePeerTile> {
 
   @override
   Widget build(BuildContext context) {
-    final double tileRadius = 5;
+    final peer = widget.peer;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final ink = dark ? const Color(0xFFE8F1EF) : const Color(0xFF102728);
+    final muted = dark ? const Color(0xFFA9B8B6) : const Color(0xFF5A6E70);
     final name =
-        '${widget.peer.username}${widget.peer.username.isNotEmpty && widget.peer.hostname.isNotEmpty ? '@' : ''}${widget.peer.hostname}';
-    final greyStyle = TextStyle(
-        fontSize: 11,
-        color: Theme.of(context).textTheme.titleLarge?.color?.withOpacity(0.6));
-    final child = GestureDetector(
-        onTap: () => widget.onSelect(),
-        child: Padding(
-            padding: EdgeInsets.only(left: 5, right: 5),
-            child: Container(
-                height: 42,
-                margin: EdgeInsets.only(bottom: 5),
-                child: Row(
-                  mainAxisSize: MainAxisSize.max,
-                  children: [
-                    Container(
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF087F78),
-                          borderRadius: BorderRadius.only(
-                            topLeft: Radius.circular(tileRadius),
-                            bottomLeft: Radius.circular(tileRadius),
-                          ),
-                        ),
-                        alignment: Alignment.center,
-                        width: 42,
-                        height: null,
-                        child: Padding(
-                            padding: EdgeInsets.all(6),
-                            child: getPlatformImage(widget.peer.platform,
-                                size: 30))),
-                    Expanded(
-                      child: Container(
-                          padding: EdgeInsetsDirectional.only(start: 10),
-                          decoration: BoxDecoration(
-                            color: Theme.of(context).colorScheme.background,
-                            borderRadius: BorderRadius.only(
-                              topRight: Radius.circular(tileRadius),
-                              bottomRight: Radius.circular(tileRadius),
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                  child: Container(
-                                      margin: EdgeInsets.only(top: 2),
-                                      child: Container(
-                                          margin: EdgeInsets.only(top: 2),
-                                          child: Column(
-                                            children: [
-                                              Container(
-                                                  margin:
-                                                      EdgeInsets.only(top: 2),
-                                                  child: Row(children: [
-                                                    getOnline(
-                                                        8, widget.peer.online),
-                                                    Expanded(
-                                                        child: Text(
-                                                      widget.peer.alias.isEmpty
-                                                          ? formatID(
-                                                              widget.peer.id)
-                                                          : widget.peer.alias,
-                                                      overflow:
-                                                          TextOverflow.ellipsis,
-                                                      style: Theme.of(context)
-                                                          .textTheme
-                                                          .titleSmall,
-                                                    )),
-                                                    widget.peer.alias.isNotEmpty
-                                                        ? Padding(
-                                                            padding:
-                                                                const EdgeInsets
-                                                                    .only(
-                                                                    left: 5,
-                                                                    right: 5),
-                                                            child: Text(
-                                                              "(${widget.peer.id})",
-                                                              style: greyStyle,
-                                                              overflow:
-                                                                  TextOverflow
-                                                                      .ellipsis,
-                                                            ))
-                                                        : Container(),
-                                                  ])),
-                                              Align(
-                                                alignment: AlignmentDirectional.centerStart,
-                                                child: Text(
-                                                  name,
-                                                  style: greyStyle,
-                                                  textAlign: TextAlign.start,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                ),
-                                              ),
-                                            ],
-                                          )))),
-                            ],
-                          )),
-                    )
-                  ],
-                ))));
-    final colors = _frontN(widget.peer.tags, 25)
+        '${peer.username}${peer.username.isNotEmpty && peer.hostname.isNotEmpty ? '@' : ''}${peer.hostname}';
+    final id = formatID(peer.id);
+    final hasAlias = peer.alias.isNotEmpty;
+    final colors = _frontN(peer.tags, 25)
         .map((e) => gFFI.abModel.getCurrentAbTagColor(e))
         .toList();
+    final child = Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Material(
+        color: dark ? const Color(0xFF2B3239) : const Color(0xFFF3F8F6),
+        borderRadius: BorderRadius.circular(9),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: widget.onSelect,
+          hoverColor: const Color(0xFF087F78).withOpacity(.14),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Row(
+              children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF087F78),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: peer.platform.isEmpty
+                      ? const Icon(Icons.desktop_windows_rounded,
+                          size: 20, color: Colors.white)
+                      : getPlatformImage(peer.platform, size: 22),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Tooltip(
+                            message:
+                                translate(peer.online ? 'Online' : 'Offline'),
+                            waitDuration: const Duration(seconds: 1),
+                            child: Container(
+                              width: 7,
+                              height: 7,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: peer.online ? Colors.green : kColorWarn,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 7),
+                          Flexible(
+                            child: Text(
+                              hasAlias ? peer.alias : id,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textDirection: hasAlias ? null : TextDirection.ltr,
+                              textAlign: TextAlign.start,
+                              style: TextStyle(
+                                fontFamily: hasAlias ? 'Vazirmatn' : 'Segoe UI',
+                                fontSize: 14,
+                                height: 1.3,
+                                fontWeight: FontWeight.w600,
+                                color: ink,
+                              ),
+                            ),
+                          ),
+                          if (hasAlias) ...[
+                            const SizedBox(width: 8),
+                            Text(
+                              id,
+                              maxLines: 1,
+                              textDirection: TextDirection.ltr,
+                              style: TextStyle(
+                                fontFamily: 'Segoe UI',
+                                fontSize: 12,
+                                height: 1.3,
+                                color: muted,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                      if (name.isNotEmpty)
+                        Text(
+                          name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.start,
+                          style: TextStyle(
+                            fontFamily: 'Vazirmatn',
+                            fontSize: 11.5,
+                            height: 1.3,
+                            color: muted,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                if (colors.isNotEmpty)
+                  CustomPaint(
+                    painter: TagPainter(radius: 3, colors: colors),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
     return Tooltip(
       message: !(isDesktop || isWebDesktop)
           ? ''
-          : widget.peer.tags.isNotEmpty
-              ? '${translate('Tags')}: ${widget.peer.tags.join(', ')}'
+          : peer.tags.isNotEmpty
+              ? '${translate('Tags')}: ${peer.tags.join(', ')}'
               : '',
-      child: Stack(children: [
-        child,
-        if (colors.isNotEmpty)
-          Positioned(
-            top: 5,
-            right: 10,
-            child: CustomPaint(
-              painter: TagPainter(radius: 3, colors: colors),
-            ),
-          )
-      ]),
+      child: child,
     );
   }
 }
