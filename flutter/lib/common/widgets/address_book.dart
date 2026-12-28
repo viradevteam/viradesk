@@ -753,6 +753,8 @@ class _AddressBookState extends State<AddressBook> {
   }
 }
 
+RelativeRect? _tagMenuPos;
+
 class AddressBookTag extends StatelessWidget {
   final String name;
   final RxList<dynamic> tags;
@@ -769,10 +771,8 @@ class AddressBookTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    var pos = RelativeRect.fill;
-
     void setPosition(TapDownDetails e) {
-      pos = maliMenuAt(context, e.globalPosition);
+      _tagMenuPos = maliMenuAt(context, e.globalPosition);
     }
 
     const double radius = 8;
@@ -782,8 +782,12 @@ class AddressBookTag extends StatelessWidget {
       onTap: onTap,
       onTapDown: showAction ? setPosition : null,
       onSecondaryTapDown: showAction ? setPosition : null,
-      onSecondaryTap: showAction ? () => _showMenu(context, pos) : null,
-      onLongPress: showAction ? () => _showMenu(context, pos) : null,
+      onSecondaryTap: showAction
+          ? () => _showMenu(context, _tagMenuPos ?? maliMenuBelow(context))
+          : null,
+      onLongPress: showAction
+          ? () => _showMenu(context, _tagMenuPos ?? maliMenuBelow(context))
+          : null,
       child: Obx(() => Container(
             decoration: BoxDecoration(
                 color: tags.contains(name)

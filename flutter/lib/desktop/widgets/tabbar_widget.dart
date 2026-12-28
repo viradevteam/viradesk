@@ -83,7 +83,8 @@ CancelFunc showRightMenu(ToastBuilder builder,
     duration: Duration(seconds: 300),
     animationDuration: Duration(milliseconds: 0),
     animationReverseDuration: Duration(milliseconds: 0),
-    preferDirection: PreferDirection.rightTop,
+    preferDirection:
+        isRtlAppLocale() ? PreferDirection.leftTop : PreferDirection.rightTop,
     ignoreContentClick: false,
     onlyOne: true,
     allowClick: true,
@@ -1351,7 +1352,6 @@ class _TabDropDownButton extends StatefulWidget {
 }
 
 class _TabDropDownButtonState extends State<_TabDropDownButton> {
-  var position = RelativeRect.fromLTRB(0, 0, 0, 0);
 
   @override
   Widget build(BuildContext context) {
@@ -1360,14 +1360,11 @@ class _TabDropDownButtonState extends State<_TabDropDownButton> {
         .map((e) => e.key)
         .toList();
     return ActionIcon(
-      onTapDown: (details) {
-        position = maliMenuAt(context, details.globalPosition);
-      },
       icon: Icons.arrow_drop_down,
       onTap: () {
         showMenu(
           context: context,
-          position: position,
+          position: maliMenuBelow(context),
           items: sortedKeys.map((e) {
             var label = e;
             final tabInfo = widget.controller.state.value.tabs

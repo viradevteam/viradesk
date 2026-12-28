@@ -541,8 +541,11 @@ class _FileManagerViewState extends State<FileManagerView> {
     }
   }
 
+  var uploadButtonTapPosition = RelativeRect.fill;
+  var menuPos = RelativeRect.fill;
+  var secondaryPosition = RelativeRect.fromLTRB(0, 0, 0, 0);
+
   Widget headTools() {
-    var uploadButtonTapPosition = RelativeRect.fill;
     RxBool isUploadFolder =
         (bind.mainGetLocalOption(key: 'upload-folder-button') == 'Y').obs;
     return Container(
@@ -1004,7 +1007,6 @@ class _FileManagerViewState extends State<FileManagerView> {
   }
 
   Widget menu({bool isLocal = false}) {
-    var menuPos = RelativeRect.fill;
 
     final List<MenuEntryBase<String>> items = [
       MenuEntrySwitch<String>(
@@ -1132,7 +1134,6 @@ class _FileManagerViewState extends State<FileManagerView> {
           final lastModifiedStr = entry.isDrive
               ? " "
               : "${entry.lastModified().toString().replaceAll(".000", "")}   ";
-          var secondaryPosition = RelativeRect.fromLTRB(0, 0, 0, 0);
           onTap() {
             final items = selectedItems;
             // handle double click
@@ -1540,15 +1541,8 @@ class _FileManagerViewState extends State<FileManagerView> {
                   message: "",
                   icon: Icons.keyboard_arrow_down_rounded,
                   onTap: () async {
-                    final renderBox = _locationBarKey.currentContext
-                        ?.findRenderObject() as RenderBox;
-                    _locationBarKey.currentContext?.size;
-
-                    final size = renderBox.size;
-                    final offset = renderBox.localToGlobal(Offset.zero);
-
-                    final x = offset.dx;
-                    final y = offset.dy + size.height + 1;
+                    final breadPos =
+                        maliMenuBelow(_locationBarKey.currentContext ?? context);
 
                     final isPeerWindows = controller.options.value.isWindows;
                     final List<MenuEntryBase> menuItems = [
@@ -1607,7 +1601,8 @@ class _FileManagerViewState extends State<FileManagerView> {
                     }
                     mod_menu.showMenu(
                         context: context,
-                        position: RelativeRect.fromLTRB(x, y, x, y),
+                        position: breadPos,
+                        anchored: true,
                         elevation: 4,
                         items: menuItems
                             .map((e) => e.build(

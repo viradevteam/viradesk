@@ -226,12 +226,6 @@ class _PeerTabPageState extends State<PeerTabPage>
     final ink = theme.textTheme.titleLarge?.color ??
         (dark ? Colors.white : Colors.black87);
     final direction = Directionality.of(context);
-    const iconSize = 17.0;
-    const iconBox = iconSize + 4;
-    const gap = 5.0;
-    const padX = 7.0;
-    const marginX = 2.0;
-    const chrome = iconBox + gap + padX * 2 + marginX * 2 + 2;
 
     TextStyle labelStyle(double size, bool selected) => TextStyle(
           inherit: false,
@@ -259,13 +253,34 @@ class _PeerTabPageState extends State<PeerTabPage>
 
     return LayoutBuilder(builder: (context, constraints) {
       final available = constraints.maxWidth;
+      var iconSize = 17.0;
+      var iconBox = iconSize + 4;
+      var gap = 5.0;
+      var padX = 7.0;
+      var marginX = 2.0;
+      double chromeOf() => iconBox + gap + padX * 2 + marginX * 2 + 2;
+      var chrome = chromeOf();
       var fontSize = 11.5;
       var widths = [for (final t in tabs) measure(model.tabTooltip(t), fontSize)];
       double total() =>
           widths.fold<double>(0, (sum, w) => sum + w) + chrome * tabs.length;
-      while (total() > available && fontSize > 9.5) {
+      while (total() > available && fontSize > 10.5) {
         fontSize -= .5;
         widths = [for (final t in tabs) measure(model.tabTooltip(t), fontSize)];
+      }
+      if (total() > available) {
+        iconSize = 13;
+        iconBox = iconSize + 4;
+        gap = 3;
+        padX = 3;
+        marginX = 1;
+        chrome = chromeOf();
+        while (total() > available && fontSize > 8.5) {
+          fontSize -= .5;
+          widths = [
+            for (final t in tabs) measure(model.tabTooltip(t), fontSize)
+          ];
+        }
       }
       final overflow = total() - available;
       if (overflow > 0 && widths.isNotEmpty) {
@@ -290,7 +305,7 @@ class _PeerTabPageState extends State<PeerTabPage>
                 final t = tabs[i];
                 final selected = model.currentTab == t;
                 return Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: marginX),
+                  padding: EdgeInsets.symmetric(horizontal: marginX),
                   child: Material(
                     color: Colors.transparent,
                     child: InkWell(
@@ -303,7 +318,7 @@ class _PeerTabPageState extends State<PeerTabPage>
                                   k: kOptionPeerTabIndex, v: t.toString());
                             },
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: padX),
+                        padding: EdgeInsets.symmetric(horizontal: padX),
                         decoration: BoxDecoration(
                           color: selected
                               ? maliTeal.withOpacity(dark ? .22 : .10)
@@ -322,7 +337,7 @@ class _PeerTabPageState extends State<PeerTabPage>
                               child: Center(
                                   child: _maliPeerTabIcon(t, size: iconSize)),
                             ),
-                            const SizedBox(width: gap),
+                            SizedBox(width: gap),
                             SizedBox(
                               width: widths[i],
                               child: Text(
@@ -522,7 +537,9 @@ class _PeerTabPageState extends State<PeerTabPage>
           },
           enabled: (!isOptVisiableFixed).obs));
     }
-    return mod_menu.PopupMenu(
+    return Directionality(
+        textDirection: maliMenuDirection(context),
+        child: mod_menu.PopupMenu(
         items: menu
             .map((entry) => entry.build(
                 context,
@@ -532,7 +549,7 @@ class _PeerTabPageState extends State<PeerTabPage>
                   dividerHeight: 12.0,
                 )))
             .expand((i) => i)
-            .toList());
+            .toList()));
   }
 
   Widget createMultiSelectionBar(PeerTabModel model) {
@@ -1014,7 +1031,6 @@ class _PeerViewDropdownState extends State<PeerViewDropdown> {
               ))));
     }
 
-    var menuPos = RelativeRect.fromLTRB(0, 0, 0, 0);
     return _hoverAction(
         context: context,
         toolTip: translate('Change view'),
@@ -1034,12 +1050,9 @@ class _PeerViewDropdownState extends State<PeerViewDropdown> {
                             : Icons.view_agenda_rounded,
                     size: 18,
                   ),
-        onTapDown: (details) {
-          menuPos = maliMenuBelow(context);
-        },
         onTap: () => showMenu(
               context: context,
-              position: menuPos,
+              position: maliMenuBelow(context),
               items: items,
               elevation: 8,
             ));
@@ -1100,7 +1113,6 @@ class _PeerSortDropdownState extends State<PeerSortDropdown> {
               ))));
     }
 
-    var menuPos = RelativeRect.fromLTRB(0, 0, 0, 0);
     return _hoverAction(
       context: context,
       toolTip: translate('Sort by'),
@@ -1110,12 +1122,9 @@ class _PeerSortDropdownState extends State<PeerSortDropdown> {
               Icons.sort_rounded,
               size: 18,
             ),
-      onTapDown: (details) {
-        menuPos = maliMenuBelow(context);
-      },
       onTap: () => showMenu(
         context: context,
-        position: menuPos,
+        position: maliMenuBelow(context),
         items: items,
         elevation: 8,
       ),
@@ -1167,7 +1176,7 @@ class RefreshWidgetState extends State<RefreshWidget> {
         child: Container(
           padding: EdgeInsets.all(4.0),
           margin: EdgeInsets.symmetric(horizontal: 1),
-          decoration: hover ? deco : null,
+          decoration: hover ? deco : const BoxDecoration(),
           child: InkWell(
               onTap: () {
                 if (mounted) setState(() => turns += 1.0);
@@ -1203,8 +1212,10 @@ Widget _hoverAction(
     child: Obx(
       () => Container(
           margin: EdgeInsets.symmetric(horizontal: 1),
-          decoration:
-              (hover.value || hoverableWhenfalse?.value == false) ? deco : null,
+          // Keep a decoration so the InkWell below is never recreated.
+          decoration: (hover.value || hoverableWhenfalse?.value == false)
+              ? deco
+              : const BoxDecoration(),
           child: InkWell(
               onHover: (value) => hover.value = value,
               onTap: onTap,

@@ -1111,7 +1111,7 @@ Future<T?> showMenu<T>({
   return navigator.push(_PopupMenuRoute<T>(
     position: position,
     anchored: anchored,
-    textDirection: textDirection,
+    textDirection: textDirection ?? Directionality.maybeOf(context),
     items: items,
     menuWrapper: menuWrapper,
     initialValue: initialValue,

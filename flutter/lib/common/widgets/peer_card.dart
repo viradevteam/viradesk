@@ -187,7 +187,7 @@ class _PeerCardState extends State<_PeerCard>
                         getOnline(isPortrait ? 4 : 8, peer.online),
                         Expanded(
                             child: Text(
-                          peer.alias.isEmpty ? formatID(peer.id) : peer.alias,
+                          peer.alias.isEmpty ? '\u2066${formatID(peer.id)}\u2069' : peer.alias,
                           textAlign: isRtlAppLocale()
                               ? TextAlign.right
                               : TextAlign.start,
@@ -417,7 +417,7 @@ class _PeerCardState extends State<_PeerCard>
                         getOnline(8, peer.online),
                         Expanded(
                             child: Text(
-                          peer.alias.isEmpty ? formatID(peer.id) : peer.alias,
+                          peer.alias.isEmpty ? '\u2066${formatID(peer.id)}\u2069' : peer.alias,
                           textAlign: isRtlAppLocale()
                               ? TextAlign.right
                               : TextAlign.start,
