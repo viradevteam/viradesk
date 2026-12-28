@@ -104,7 +104,7 @@ jobs:
         run: |
           Push-Location flutter
           try {
-            & "$env:FLUTTER_ROOT\bin\flutter.bat" build bundle --release --target-platform windows-x64 --no-tree-shake-icons
+            & "$env:FLUTTER_ROOT\bin\flutter.bat" build bundle --debug --target-platform windows-x64 --no-tree-shake-icons
             if ($LASTEXITCODE -ne 0) { throw "Dart compilation failed" }
           } finally {
             Pop-Location
@@ -213,7 +213,7 @@ jobs:
         run: |
           Push-Location flutter
           try {
-            & "$env:FLUTTER_ROOT\bin\flutter.bat" build bundle --release --target-platform windows-x64 --no-tree-shake-icons
+            & "$env:FLUTTER_ROOT\bin\flutter.bat" build bundle --debug --target-platform windows-x64 --no-tree-shake-icons
             if ($LASTEXITCODE -ne 0) { throw "Dart compilation failed" }
           } finally {
             Pop-Location

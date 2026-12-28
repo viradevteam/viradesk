@@ -1541,6 +1541,9 @@ class _FileManagerViewState extends State<FileManagerView> {
                   message: "",
                   icon: Icons.keyboard_arrow_down_rounded,
                   onTap: () async {
+                    final renderBox = _locationBarKey.currentContext
+                        ?.findRenderObject() as RenderBox;
+                    final size = renderBox.size;
                     final breadPos =
                         maliMenuBelow(_locationBarKey.currentContext ?? context);
 
