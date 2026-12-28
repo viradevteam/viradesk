@@ -132,7 +132,9 @@ jobs:
           Copy-Item -Recurse -Force .\prev\* .\dist\
           Remove-Item -Recurse -Force .\dist\data
           Copy-Item -Recurse -Force "$out\data" .\dist\data
+          Copy-Item -Force "$out\ViraDesk.exe" .\dist\ViraDesk.exe
           if (-not (Test-Path .\dist\data\app.so)) { throw "app.so missing" }
+          & .\.github\isolate-ipc.ps1 -Dll .\dist\librustdesk.dll
           Compress-Archive -Path .\dist\* -DestinationPath .\ViraDesk.zip -Force
 
       - name: Upload ViraDesk portable zip
@@ -318,6 +320,7 @@ jobs:
             throw "Expected exactly one exe ViraDesk.exe; found: $($exes -join ', ')"
           }
           # Portable zip only — no Setup.exe / Start.exe / install wizard.
+          & .\.github\isolate-ipc.ps1 -Dll .\dist\librustdesk.dll
           Compress-Archive -Path .\dist\* -DestinationPath .\ViraDesk.zip -Force
 
       - name: Upload ViraDesk Windows folder

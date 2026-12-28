@@ -177,6 +177,24 @@ LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
+  // When this window is embedded as a child of the host app it never gets
+  // WM_ACTIVATE, so keyboard focus has to be moved to the Flutter view here.
+  if (flutter_controller_ && flutter_controller_->view() &&
+      (GetWindowLongPtr(hwnd, GWL_STYLE) & WS_CHILD)) {
+    bool focus_view = message == WM_SETFOCUS;
+    if (message == WM_PARENTNOTIFY) {
+      const UINT event = LOWORD(wparam);
+      focus_view = event == WM_LBUTTONDOWN || event == WM_RBUTTONDOWN ||
+                   event == WM_MBUTTONDOWN || event == WM_XBUTTONDOWN;
+    }
+    if (focus_view) {
+      HWND view = flutter_controller_->view()->GetNativeWindow();
+      if (view && GetFocus() != view) {
+        SetFocus(view);
+      }
+    }
+  }
+
   // Give Flutter, including plugins, an opportunity to handle window messages.
   if (flutter_controller_) {
     std::optional<LRESULT> result =

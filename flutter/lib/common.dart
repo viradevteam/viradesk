@@ -1086,7 +1086,7 @@ void showToast(String text,
               ),
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 5),
               child: Text(
-                text,
+                brandText(text),
                 textAlign: TextAlign.center,
                 style: TextStyle(
                     decoration: TextDecoration.none,
@@ -1180,7 +1180,7 @@ class CustomAlertDialog extends StatelessWidget {
 }
 
 Widget createDialogContent(String text) {
-  return SelectableText(text, style: const TextStyle(fontSize: 15));
+  return SelectableText(brandText(text), style: const TextStyle(fontSize: 15));
 }
 
 void msgBox(SessionID sessionId, String type, String title, String text,
@@ -1607,7 +1607,19 @@ String translate(String name) {
   if (name.startsWith('Failed to') && name.contains(': ')) {
     return name.split(': ').map((x) => translate(x)).join(': ');
   }
-  return platformFFI.translate(name, localeName);
+  return brandText(platformFFI.translate(name, localeName));
+}
+
+final _legacyBrand = RegExp(r'ViraDesk|RustDesk|ویرا[\s\u200c]?دسک',
+    caseSensitive: false);
+
+/// User-facing product name. The engine's internal name stays unchanged.
+String displayAppName() =>
+    resolvedAppLangCode().startsWith('fa') ? 'مالی دسک' : 'MaliDesk';
+
+String brandText(String text) {
+  if (text.isEmpty || !_legacyBrand.hasMatch(text)) return text;
+  return text.replaceAll(_legacyBrand, displayAppName());
 }
 
 // This function must be kept the same as the one in rust and sciter code.
@@ -2592,7 +2604,8 @@ connect(BuildContext context, String id,
       }
     } catch (_) {}
   }
-  id = id.replaceAll(' ', '');
+  id = trimID(id);
+  if (id == '') return;
   final oldId = id;
   id = await bind.mainHandleRelayId(id: id);
   forceRelay = id != oldId || forceRelay;
@@ -3021,7 +3034,7 @@ int versionCmp(String v1, String v2) {
 }
 
 String getWindowName({WindowType? overrideType}) {
-  final name = bind.mainGetAppNameSync();
+  final name = displayAppName();
   switch (overrideType ?? kWindowType) {
     case WindowType.Main:
       return name;
@@ -3802,7 +3815,7 @@ class _LogoState extends State<_Logo> {
 Widget loadLogo() => const _Logo();
 
 Widget loadIcon(double size) {
-  return Image.asset('assets/icon.png',
+  return Image.asset('assets/malidesk/app-icon.png',
       width: size,
       height: size,
       errorBuilder: (ctx, error, stackTrace) => SvgPicture.asset(
@@ -4133,17 +4146,18 @@ Widget workaroundWindowBorder(BuildContext context, Widget child) {
 
 void updateTextAndPreserveSelection(
     TextEditingController controller, String text) {
+  // Rewriting identical text would drop the caret and any composition.
+  if (controller.text == text) return;
   // Only care about select all for now.
   final isSelected = controller.selection.isValid &&
       controller.selection.end > controller.selection.start;
 
-  // Set text will make the selection invalid.
-  controller.text = text;
-
-  if (isSelected) {
-    controller.selection = TextSelection(
-        baseOffset: 0, extentOffset: controller.value.text.length);
-  }
+  controller.value = TextEditingValue(
+    text: text,
+    selection: isSelected
+        ? TextSelection(baseOffset: 0, extentOffset: text.length)
+        : TextSelection.collapsed(offset: text.length),
+  );
 }
 
 List<String> getPrinterNames() {

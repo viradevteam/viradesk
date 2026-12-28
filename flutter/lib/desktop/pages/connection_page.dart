@@ -161,7 +161,9 @@ class _ConnectionPageState extends State<ConnectionPage>
     if (_idController.text.isEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) async {
         final lastRemoteId = await bind.mainGetLastRemoteId();
-        if (lastRemoteId != _idController.id) {
+        if (mounted &&
+            _idController.text.isEmpty &&
+            lastRemoteId != _idController.id) {
           setState(() {
             _idController.id = lastRemoteId;
           });
@@ -294,7 +296,7 @@ class _ConnectionPageState extends State<ConnectionPage>
       bool isViewCamera = false,
       bool isTerminal = false,
       bool isTcpTunneling = false}) {
-    var id = _idController.id;
+    var id = trimID(_idEditingController.text);
     connect(context, id,
         isFileTransfer: isFileTransfer,
         isViewCamera: isViewCamera,
@@ -340,8 +342,7 @@ class _ConnectionPageState extends State<ConnectionPage>
                       );
                       _autocompleteOpts = [emptyPeer];
                     } else {
-                      String textWithoutSpaces =
-                          textEditingValue.text.replaceAll(" ", "");
+                      String textWithoutSpaces = trimID(textEditingValue.text);
                       if (int.tryParse(textWithoutSpaces) != null) {
                         textEditingValue = TextEditingValue(
                           text: textWithoutSpaces,

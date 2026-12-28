@@ -57,7 +57,7 @@ use windows::{
     },
 };
 
-const PIPE_NAME: &str = r"\\.\pipe\ViraDesk\inject";
+const PIPE_NAME: &str = r"\\.\pipe\MaliDesk\inject";
 const PIPE_ACCESS_DUPLEX: u32 = 0x00000003;
 const KIND_PING: u8 = 0;
 const KIND_MOUSE: u8 = 1;

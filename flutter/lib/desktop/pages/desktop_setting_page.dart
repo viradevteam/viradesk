@@ -515,7 +515,9 @@ class _GeneralState extends State<_General> {
   }
 
   Widget service() {
-    if (bind.isOutgoingOnly()) {
+    // Stopping the service here leaves this device unreachable while the
+    // app stays open, so the embedded engine keeps it running.
+    if (bind.isOutgoingOnly() || isWindows) {
       return const Offstage();
     }
 
@@ -817,7 +819,9 @@ class _GeneralState extends State<_General> {
   }
 
   Widget record(BuildContext context) {
-    final showRootDir = isWindows && bind.mainIsInstalled();
+    // The embedded engine records in the user folder; the service folder
+    // only belongs to a separately installed legacy copy.
+    final showRootDir = false;
     return futureBuilder(future: () async {
       String user_dir = bind.mainVideoSaveDirectory(root: false);
       String root_dir =
@@ -2570,13 +2574,24 @@ class _AboutState extends State<_About> {
       final scrollController = ScrollController();
       return SingleChildScrollView(
         controller: scrollController,
-        child: _Card(title: translate('About RustDesk'), children: [
+        child: _Card(
+            title: resolvedAppLangCode().startsWith('fa')
+                ? 'دربارهٔ مالی دسک'
+                : 'About MaliDesk',
+            children: [
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const SizedBox(
                 height: 8.0,
               ),
+              Row(children: [
+                loadIcon(40),
+                const SizedBox(width: 10),
+                Text(displayAppName(),
+                    style: const TextStyle(
+                        fontSize: 18, fontWeight: FontWeight.w700)),
+              ]).marginOnly(bottom: 8),
               SelectionArea(
                   child: Text('${translate('Version')}: $version')
                       .marginSymmetric(vertical: 4.0)),
@@ -2591,7 +2606,8 @@ class _AboutState extends State<_About> {
                   child: Text('${translate('ID')}: $myId')
                       .marginSymmetric(vertical: 4.0)),
               Container(
-                decoration: const BoxDecoration(color: Color(0xFF2c8cff)),
+                decoration: BoxDecoration(
+                    color: maliTeal, borderRadius: BorderRadius.circular(10)),
                 padding:
                     const EdgeInsets.symmetric(vertical: 24, horizontal: 8),
                 child: SelectionArea(
